@@ -1,7 +1,10 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\PublicCampaignController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing')->name('home');
@@ -32,7 +35,16 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
     });
     Route::prefix('ormawa')->name('ormawa.')->middleware('role:ormawa')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'ormawa'])->name('dashboard');
+
+        Route::resource('events', EventController::class)->except(['show']);
+
+        Route::resource('campaigns', CampaignController::class);
+        Route::post('campaigns/{campaign}/submit-review', [CampaignController::class, 'submitReview'])->name('campaigns.submit-review');
+        Route::post('campaigns/{campaign}/publish', [CampaignController::class, 'publish'])->name('campaigns.publish');
+        Route::post('campaigns/{campaign}/archive', [CampaignController::class, 'archive'])->name('campaigns.archive');
+        Route::get('campaigns/{campaign}/proposal/{mode?}', [CampaignController::class, 'proposal'])->whereIn('mode', ['view', 'download'])->name('campaigns.proposal');
     });
+
     Route::prefix('sponsor')->name('sponsor.')->middleware('role:sponsor')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'sponsor'])->name('dashboard');
     });
@@ -43,6 +55,10 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
     Route::get('/dashboard/export/excel', [DashboardController::class, 'exportExcel'])->name('dashboard.export.excel');
     Route::post('/dashboard/import/excel', [DashboardController::class, 'importExcel'])->name('dashboard.import.excel');
 });
+
+// Rute publikasi campaign (daftar campaign terbit & detail/pratinjau sesuai aturan akses)
+Route::get('/campaigns', [PublicCampaignController::class, 'index'])->name('campaigns.public.index');
+Route::get('/campaigns/{campaign:slug}', [PublicCampaignController::class, 'show'])->name('campaigns.public.show');
 
 // PIC modul sponsorship akan memasang controller portal pada route guest ini.
 Route::get('/sponsor/guest/{token}', fn () => view('sponsor.guest.portal'))
