@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\Report;
+use App\Models\SponsorshipRequest;
 use App\Models\User;
 use App\Notifications\ReportAvailableNotification;
 use App\Services\AuditLogService;
@@ -22,7 +23,7 @@ class ReportController extends Controller
     public function index(Request $request): View
     {
         $reports = Report::query()
-            ->with(['campaign:id,title', 'uploader:id,name'])
+            ->with(['campaign:id,title', 'uploader:id,name', 'sponsorshipRequest:id,code'])
             ->whereHas('campaign', fn ($query) => $query->where('user_id', $request->user()->id))
             ->when($request->filled('type'), fn ($query) => $query->where('type', $request->string('type')))
             ->latest()
@@ -41,15 +42,29 @@ class ReportController extends Controller
             ->orderBy('title')
             ->get(['id', 'title']);
 
+        $sponsorshipRequests = SponsorshipRequest::query()
+            ->where('user_id', $request->user()->id)
+            ->whereIn('status', ['ongoing', 'completed'])
+            ->with('campaign:id,title')
+            ->orderByDesc('updated_at')
+            ->get(['id', 'code', 'campaign_id', 'status']);
+
         abort_if($campaigns->isEmpty(), 422, 'Buat campaign terlebih dahulu sebelum mengunggah laporan.');
 
-        return view('ormawa.reports.create', compact('campaigns'));
+        return view('ormawa.reports.create', compact('campaigns', 'sponsorshipRequests'));
     }
 
     public function store(Request $request, AuditLogService $audit): RedirectResponse
     {
         $validated = $request->validate([
             'campaign_id' => ['required', 'integer', Rule::exists('campaigns', 'id')->where('user_id', $request->user()->id)],
+            'sponsorship_request_id' => [
+                'nullable', 'integer',
+                Rule::exists('sponsorship_requests', 'id')
+                    ->where('user_id', $request->user()->id)
+                    ->where('campaign_id', $request->input('campaign_id'))
+                    ->whereIn('status', ['ongoing', 'completed']),
+            ],
             'type' => ['required', Rule::in([Report::TYPE_LPJ, Report::TYPE_POP])],
             'category' => ['required', 'string', 'max:100'],
             'title' => ['required', 'string', 'max:160'],
@@ -69,6 +84,7 @@ class ReportController extends Controller
             $report = Report::create([
                 'campaign_id' => $campaign->id,
                 'user_id' => $request->user()->id,
+                'sponsorship_request_id' => $validated['sponsorship_request_id'] ?? null,
                 'type' => $validated['type'],
                 'category' => $validated['category'],
                 'title' => $validated['title'],

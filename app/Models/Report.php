@@ -25,6 +25,11 @@ class Report extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function sponsorshipRequest(): BelongsTo
+    {
+        return $this->belongsTo(SponsorshipRequest::class);
+    }
+
     public function isPdf(): bool
     {
         return $this->mime_type === 'application/pdf';

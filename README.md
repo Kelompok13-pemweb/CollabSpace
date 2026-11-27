@@ -37,6 +37,9 @@ Daftar akun publik saat ini membuat akun Ormawa berstatus `pending` dan mengirim
 
 - Autentikasi session manual, verifikasi email, reset password, dan middleware role.
 - Layout guest dan workspace Blade, komponen UI reusable, dashboard awal, serta contoh ekspor PDF/Excel dan pratinjau impor.
+- Sponsorship request Ormawa, undangan email dengan magic link satu request, portal sponsor guest, negosiasi versi penawaran, persetujuan dua pihak, dan rekomendasi campaign terkait.
 - Spatie Permission, SweetAlert, DomPDF, Laravel Excel, ApexCharts, GSAP, dan inisialisasi Lenis opsional untuk halaman `.public-smooth-scroll`.
 
-Ekspor dan impor dashboard adalah contoh fondasi. Impor hanya membaca file sebagai pratinjau dan tidak mengubah data modul. Implementasi CRUD profil/verifikasi, event, sponsorship/negosiasi, serta LPJ berada pada PIC masing-masing.
+Setelah konfigurasi database, jalankan `php artisan migrate --seed`. Atur `MAIL_MAILER` dan kredensial SMTP di `.env` untuk mengirim undangan sponsor. Saat pengembangan, mailer `log` menulis isi email dan tautan guest ke `storage/logs/laravel.log`. Magic link disimpan sebagai hash, terbatas pada satu request, dan berlaku maksimal tujuh hari atau sampai batas respons.
+
+Ekspor dan impor dashboard adalah contoh fondasi. Impor hanya membaca file sebagai pratinjau dan tidak mengubah data modul.

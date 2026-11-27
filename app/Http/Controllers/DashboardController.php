@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Exports\DashboardSnapshotExport;
 use App\Imports\DashboardPreviewImport;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Models\Report;
+use App\Models\SponsorshipRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -40,7 +42,26 @@ class DashboardController extends Controller
 
     public function sponsor(): View
     {
-        return $this->dashboard('sponsor', 'sponsor.dashboard');
+        $requests = SponsorRegisteredController::sponsorRequests(request()->user());
+        $pendingCount = (clone $requests)->whereIn('status', ['pending', 'negotiating'])->count();
+        $partnershipCount = (clone $requests)->whereIn('status', ['agreed', 'ongoing'])->count();
+        $completedCount = (clone $requests)->where('status', 'completed')->count();
+        $reportCount = Report::query()->whereIn('sponsorship_request_id', (clone $requests)->whereIn('status', ['ongoing', 'completed'])->select('id'))->count();
+        $latestInvitations = (clone $requests)->whereIn('status', ['pending', 'negotiating'])->with(['campaign:id,title', 'event:id,title'])->latest()->limit(5)->get();
+        $latestPartnerships = (clone $requests)->whereIn('status', ['agreed', 'ongoing', 'completed'])->with(['campaign:id,title', 'event:id,title'])->latest('updated_at')->limit(5)->get();
+
+        return view('sponsor.dashboard', [
+            'roleLabel' => 'Sponsor',
+            'stats' => [
+                ['label' => 'Undangan perlu ditinjau', 'value' => $pendingCount, 'trend' => 'Pending dan Negotiating'],
+                ['label' => 'Kemitraan aktif', 'value' => $partnershipCount, 'trend' => 'Agreed dan Ongoing'],
+                ['label' => 'Kemitraan selesai', 'value' => $completedCount, 'trend' => 'Tercatat Completed'],
+                ['label' => 'Dokumen laporan', 'value' => $reportCount, 'trend' => 'LPJ dan bukti promosi'],
+            ],
+            'chartSeries' => [0, 0, 0, 0, 0, 0, 0],
+            'latestInvitations' => $latestInvitations,
+            'latestPartnerships' => $latestPartnerships,
+        ]);
     }
 
     public function updateProfile(Request $request): RedirectResponse

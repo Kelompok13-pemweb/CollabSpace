@@ -8,6 +8,8 @@ use App\Http\Controllers\PublicCampaignController;
 use App\Http\Controllers\Ormawa\ReportController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AdminReportController;
+use App\Http\Controllers\SponsorshipController;
+use App\Http\Controllers\SponsorRegisteredController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing')->name('home');
@@ -43,6 +45,11 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
     Route::prefix('ormawa')->name('ormawa.')->middleware('role:ormawa')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'ormawa'])->name('dashboard');
 
+        Route::resource('sponsorship-requests', SponsorshipController::class)->only(['index', 'create', 'store', 'show']);
+        Route::post('sponsorship-requests/{sponsorshipRequest}/invite', [SponsorshipController::class, 'invite'])->name('sponsorship-requests.invite');
+        Route::post('sponsorship-requests/{sponsorshipRequest}/magic-link', [SponsorshipController::class, 'renewMagicLink'])->name('sponsorship-requests.magic-link');
+        Route::post('sponsorship-requests/{sponsorshipRequest}/offers/{offer}/approve', [SponsorshipController::class, 'approveAsOrmawa'])->name('sponsorship-requests.approve');
+
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/create', [ReportController::class, 'create'])->name('reports.create');
         Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
@@ -62,6 +69,18 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
 
     Route::prefix('sponsor')->name('sponsor.')->middleware('role:sponsor')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'sponsor'])->name('dashboard');
+        Route::get('/invitations', [SponsorRegisteredController::class, 'invitations'])->name('invitations.index');
+        Route::get('/invitations/{sponsorshipRequest}', [SponsorRegisteredController::class, 'showInvitation'])->name('invitations.show');
+        Route::post('/invitations/{sponsorshipRequest}/messages', [SponsorRegisteredController::class, 'sendMessage'])->middleware('throttle:10,1')->name('invitations.messages');
+        Route::post('/invitations/{sponsorshipRequest}/offers', [SponsorRegisteredController::class, 'counterOffer'])->middleware('throttle:5,1')->name('invitations.offers');
+        Route::post('/invitations/{sponsorshipRequest}/approve', [SponsorRegisteredController::class, 'approve'])->middleware('throttle:5,1')->name('invitations.approve');
+        Route::post('/invitations/{sponsorshipRequest}/reject', [SponsorRegisteredController::class, 'reject'])->middleware('throttle:5,1')->name('invitations.reject');
+        Route::get('/invitations/{sponsorshipRequest}/proposal/{mode}', [SponsorRegisteredController::class, 'proposal'])->whereIn('mode', ['preview', 'download'])->name('invitations.proposal');
+        Route::get('/partnerships', [SponsorRegisteredController::class, 'partnerships'])->name('partnerships.index');
+        Route::get('/partnerships/{sponsorshipRequest}', [SponsorRegisteredController::class, 'showPartnership'])->name('partnerships.show');
+        Route::get('/reports', [SponsorRegisteredController::class, 'reports'])->name('reports.index');
+        Route::get('/reports/{report}/preview', [SponsorRegisteredController::class, 'previewReport'])->name('reports.preview');
+        Route::get('/reports/{report}/download', [SponsorRegisteredController::class, 'downloadReport'])->name('reports.download');
     });
 
     Route::put('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
@@ -75,6 +94,10 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
 Route::get('/campaigns', [PublicCampaignController::class, 'index'])->name('campaigns.public.index');
 Route::get('/campaigns/{campaign:slug}', [PublicCampaignController::class, 'show'])->name('campaigns.public.show');
 
-// PIC modul sponsorship akan memasang controller portal pada route guest ini.
-Route::get('/sponsor/guest/{token}', fn () => view('sponsor.guest.portal'))
-    ->middleware('sponsor.magic')->name('sponsor.guest.portal');
+Route::get('/sponsor/guest/{token}', [SponsorshipController::class, 'portal'])
+    ->middleware(['sponsor.magic', 'throttle:30,1'])->name('sponsor.guest.portal');
+Route::get('/sponsor/guest/{token}/proposal', [SponsorshipController::class, 'guestProposal'])->middleware(['sponsor.magic', 'throttle:30,1'])->name('sponsor.guest.proposal');
+Route::post('/sponsor/guest/{token}/messages', [SponsorshipController::class, 'guestMessage'])->middleware(['sponsor.magic', 'throttle:10,1'])->name('sponsor.guest.messages');
+Route::post('/sponsor/guest/{token}/offers', [SponsorshipController::class, 'guestOffer'])->middleware(['sponsor.magic', 'throttle:5,1'])->name('sponsor.guest.offers');
+Route::post('/sponsor/guest/{token}/approve', [SponsorshipController::class, 'guestApprove'])->middleware(['sponsor.magic', 'throttle:5,1'])->name('sponsor.guest.approve');
+Route::post('/sponsor/guest/{token}/reject', [SponsorshipController::class, 'guestReject'])->middleware(['sponsor.magic', 'throttle:5,1'])->name('sponsor.guest.reject');

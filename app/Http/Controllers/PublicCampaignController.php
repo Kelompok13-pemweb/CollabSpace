@@ -43,7 +43,17 @@ class PublicCampaignController extends Controller
         abort_unless($isPublished || $canPreview, 404);
 
         $campaign->load(['event', 'sponsorshipItems', 'benefits']);
+        $types = $campaign->sponsorshipItems->pluck('type')->unique()->values();
+        $recommendations = Campaign::query()
+            ->where('status', Campaign::STATUS_PUBLISHED)
+            ->whereKeyNot($campaign->id)
+            ->with(['event', 'sponsorshipItems'])
+            ->withCount(['sponsorshipItems as match_count' => fn ($query) => $query->whereIn('type', $types)])
+            ->orderByDesc('match_count')
+            ->latest('published_at')
+            ->limit(3)
+            ->get();
 
-        return view('ormawa.campaigns.public.show', compact('campaign', 'isPublished'));
+        return view('ormawa.campaigns.public.show', compact('campaign', 'isPublished', 'recommendations'));
     }
 }

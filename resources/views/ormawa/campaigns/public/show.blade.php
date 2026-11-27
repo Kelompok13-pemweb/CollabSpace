@@ -98,5 +98,22 @@
             </div>
         </div>
     </div>
+
+    @if ($isPublished && $recommendations->isNotEmpty())
+        <section class="rounded-2xl border border-slate-200 bg-gradient-to-br from-violet-50 to-sky-50 p-6 dark:border-slate-800 dark:from-slate-900 dark:to-slate-800">
+            <p class="text-xs font-bold uppercase tracking-wide text-indigo-600">Untuk Anda</p>
+            <h2 class="mt-1 text-xl font-bold text-slate-900">Campaign lain yang mungkin relevan</h2>
+            <p class="mt-1 text-sm text-slate-600">Rekomendasi disusun dari kesamaan jenis dukungan yang dibutuhkan dan kebaruan campaign.</p>
+            <div class="mt-4 grid gap-4 md:grid-cols-3">
+                @foreach ($recommendations as $suggestion)
+                    <a href="{{ route('campaigns.public.show', $suggestion->slug) }}" class="rounded-xl border border-white bg-white/90 p-4 transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-800">
+                        <h3 class="font-semibold text-slate-900">{{ $suggestion->title }}</h3>
+                        <p class="mt-1 text-xs text-slate-500">{{ $suggestion->event?->title }} · {{ $suggestion->event?->location }}</p>
+                        <p class="mt-3 text-xs text-indigo-600">{{ $suggestion->sponsorship_items_count ?? $suggestion->sponsorshipItems->count() }} kebutuhan sponsor · Lihat campaign →</p>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
 </div>
 @endsection

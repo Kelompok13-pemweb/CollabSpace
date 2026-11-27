@@ -1,0 +1,3 @@
+@extends('layouts.guest')
+@section('title', 'Akses berakhir')
+@section('content')<div class="mb-6"><img src="{{ asset('img/logo-full.png') }}" alt="CollabSpace" class="h-8 w-auto dark:hidden"><img src="{{ asset('img/logo-full-white.png') }}" alt="CollabSpace" class="hidden h-8 w-auto dark:block"></div><p class="text-sm font-semibold uppercase text-[#6C63FF]">AKSES BERAKHIR</p><h1 class="mt-2 text-3xl font-bold">Ruang ini belum bisa dibuka.</h1><p class="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{{ $reason }}</p><p class="mt-6 rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800">Data dan dokumen tetap aman. Akses guest hanya berlaku untuk satu request.</p><a href="{{ route('home') }}" class="primary-button mt-6">Kembali</a>@endsection
