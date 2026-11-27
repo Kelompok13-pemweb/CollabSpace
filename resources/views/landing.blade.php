@@ -49,8 +49,9 @@
                     {{ auth()->check() ? 'Buka Dashboard' : 'Masuk' }}
                 </a>
                 @guest
-                    <a href="{{ route('register') }}" class="primary-button text-xs px-4 py-2.5" data-i18n="btn_register">
-                        Daftar Ormawa ✨
+                    <a href="{{ route('register') }}" class="primary-button text-xs px-4 py-2.5">
+                        <span data-i18n="btn_register">Daftar Ormawa</span>
+                        <x-ui-icon name="sparkles" class="h-4 w-4" />
                     </a>
                 @endguest
             </div>
@@ -166,7 +167,7 @@
                     <div class="mt-4 grid grid-cols-2 gap-3">
                         <div class="rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-3.5 shadow-sm">
                             <div class="flex items-center gap-2">
-                                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#6C63FF]/10 text-[#6C63FF] text-xs font-bold">📋</span>
+                                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#6C63FF]/10 text-[#6C63FF]"><x-ui-icon name="document" class="h-4 w-4" /></span>
                                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="preview_metric_1">Proposal Terkirim</p>
                             </div>
                             <p class="mt-2 text-xl font-bold text-slate-800 dark:text-slate-100">12 Berkas</p>
@@ -174,7 +175,7 @@
                         </div>
                         <div class="rounded-xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-[#1E293B] p-3.5 shadow-sm">
                             <div class="flex items-center gap-2">
-                                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#339AF0]/10 text-[#339AF0] text-xs font-bold">🤝</span>
+                                <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#339AF0]/10 text-[#339AF0]"><x-ui-icon name="handshake" class="h-4 w-4" /></span>
                                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400" data-i18n="preview_metric_2">Mitra Terhubung</p>
                             </div>
                             <p class="mt-2 text-xl font-bold text-slate-800 dark:text-slate-100">6 Perusahaan</p>
@@ -210,7 +211,7 @@
         <div class="mx-auto max-w-7xl">
             <div class="mx-auto max-w-3xl text-center" data-animate>
                 <div class="inline-flex items-center gap-1.5 rounded-full bg-[#FFA94D]/15 px-3 py-1 text-xs font-bold text-[#FFA94D]">
-                    <span>💡</span> <span data-i18n="about_badge">Tentang CollabSpace</span>
+                    <x-ui-icon name="light-bulb" class="h-4 w-4" /> <span data-i18n="about_badge">Tentang CollabSpace</span>
                 </div>
                 <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl" data-i18n="about_title">
                     Lahir Dari Keresahan Mahasiswa, Dibangun Untuk Kemajuan Bersama.
@@ -223,8 +224,8 @@
 
             <div class="mt-12 grid gap-6 md:grid-cols-3" data-animate>
                 <div class="rounded-2xl border border-slate-100 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-6 text-center shadow-sm">
-                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#6C63FF]/10 text-2xl">
-                        🎯
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#6C63FF]/10 text-[#6C63FF]">
+                        <x-ui-icon name="target" class="h-7 w-7" />
                     </div>
                     <h3 class="mt-4 text-lg font-bold text-slate-800 dark:text-slate-100" data-i18n="about_card_1_title">Misi Kami</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="about_card_1_desc">
@@ -233,8 +234,8 @@
                 </div>
 
                 <div class="rounded-2xl border border-slate-100 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-6 text-center shadow-sm">
-                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#339AF0]/10 text-2xl">
-                        🚀
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#339AF0]/10 text-[#339AF0]">
+                        <x-ui-icon name="rocket" class="h-7 w-7" />
                     </div>
                     <h3 class="mt-4 text-lg font-bold text-slate-800 dark:text-slate-100" data-i18n="about_card_2_title">Visi Kami</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="about_card_2_desc">
@@ -243,8 +244,8 @@
                 </div>
 
                 <div class="rounded-2xl border border-slate-100 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-6 text-center shadow-sm">
-                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#51CF66]/10 text-2xl">
-                        ❤️
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#51CF66]/10 text-[#51CF66]">
+                        <x-ui-icon name="heart" class="h-7 w-7" />
                     </div>
                     <h3 class="mt-4 text-lg font-bold text-slate-800 dark:text-slate-100" data-i18n="about_card_3_title">Nilai Mahasiswa</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="about_card_3_desc">
@@ -260,7 +261,7 @@
         <div class="mx-auto max-w-7xl">
             <div class="mx-auto max-w-2xl text-center" data-animate>
                 <div class="inline-flex items-center gap-1.5 rounded-full bg-[#6C63FF]/10 px-3 py-1 text-xs font-bold text-[#6C63FF] dark:text-[#A5A0FF]">
-                    <span>✨</span> <span data-i18n="features_badge">Fitur Andalan</span>
+                    <x-ui-icon name="sparkles" class="h-4 w-4" /> <span data-i18n="features_badge">Fitur Andalan</span>
                 </div>
                 <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl" data-i18n="features_title">
                     Semua Kebutuhan Sponsorship Jadi Lebih Ringan.
@@ -272,7 +273,7 @@
 
             <div class="mt-12 grid gap-6 md:grid-cols-3">
                 <article class="landing-feature" data-animate>
-                    <span class="landing-feature-icon from-[#6C63FF] to-[#A5A0FF]">📁</span>
+                    <span class="landing-feature-icon" style="background-image: linear-gradient(135deg, #6C63FF, #A5A0FF)"><x-ui-icon name="document" class="h-7 w-7" /></span>
                     <h3 class="mt-5 text-lg font-bold text-slate-800 dark:text-slate-100" data-i18n="feat_1_title">Kirim Proposal Digital</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat_1_desc">
                         Nggak perlu cetak berlembar-lembar kertas lagi. Unggah berkas proposal & rincian kegiatan ke sistem dalam hitungan detik.
@@ -280,7 +281,7 @@
                 </article>
 
                 <article class="landing-feature" data-animate>
-                    <span class="landing-feature-icon from-[#339AF0] to-[#74C0FC]">🔔</span>
+                    <span class="landing-feature-icon" style="background-image: linear-gradient(135deg, #339AF0, #74C0FC)"><x-ui-icon name="bell" class="h-7 w-7" /></span>
                     <h3 class="mt-5 text-lg font-bold text-slate-800 dark:text-slate-100" data-i18n="feat_2_title">Notifikasi Persetujuan Real-time</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat_2_desc">
                         Setiap perubahan status dari pengajuan hingga persetujuan mitra langsung dikabarkan ke dashboard tanpa harus nunggu kabar lama.
@@ -288,7 +289,7 @@
                 </article>
 
                 <article class="landing-feature" data-animate>
-                    <span class="landing-feature-icon from-[#51CF66] to-[#8CE99A]">📊</span>
+                    <span class="landing-feature-icon" style="background-image: linear-gradient(135deg, #51CF66, #8CE99A)"><x-ui-icon name="chart" class="h-7 w-7" /></span>
                     <h3 class="mt-5 text-lg font-bold text-slate-800 dark:text-slate-100" data-i18n="feat_3_title">Laporan & Export Dokumen</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="feat_3_desc">
                         Unduh ringkasan snapshot ke format PDF dan Excel untuk keperluan LPJ (Laporan Pertanggungjawaban) kemahasiswaan kampus.
@@ -300,59 +301,64 @@
 
     {{-- 3. Cara Kerja Section --}}
     <section id="cara-kerja" class="scroll-mt-20 bg-white dark:bg-[#131A2A] px-5 py-16 sm:py-20 lg:px-8 border-t border-slate-100 dark:border-slate-800">
-        <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[.85fr_1.15fr] lg:items-center">
+        <div class="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[.85fr_1.15fr] lg:items-start">
             <div data-animate>
                 <div class="inline-flex items-center gap-1.5 rounded-full bg-[#339AF0]/10 px-3 py-1 text-xs font-bold text-[#339AF0] dark:text-[#74C0FC]">
-                    <span>⚡</span> <span data-i18n="how_badge">3 Langkah Mudah</span>
+                    <x-ui-icon name="bolt" class="h-4 w-4" /> <span data-i18n="how_badge">Alur Kolaborasi</span>
                 </div>
                 <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl" data-i18n="how_title">
-                    Dari Gagasan Hingga Panggung Acara.
+                    Kolaborasi Jelas, Sejak Persiapan hingga Publikasi.
                 </h2>
                 <p class="mt-3 text-base leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="how_desc">
-                    Alur kemitraan dibuat ringkas agar panitia kegiatan bisa lebih fokus pada eksekusi konten acara terbaik mereka.
+                    Buat akun organisasi, siapkan kebutuhan acara, lalu ajukan kampanye untuk ditinjau. Setelah tayang, mitra dapat menemukan kegiatan dan menilai peluang kerja sama lewat informasi yang tersusun rapi.
                 </p>
+                <div class="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] px-3 py-1.5"><x-ui-icon name="check" class="h-4 w-4 text-emerald-500" /> <span data-i18n="how_point_1">Profil organisasi terverifikasi</span></span>
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#1E293B] px-3 py-1.5"><x-ui-icon name="check" class="h-4 w-4 text-emerald-500" /> <span data-i18n="how_point_2">Progres dapat dipantau</span></span>
+                </div>
                 <div class="mt-6">
-                    <a href="{{ auth()->check() ? route($dashboardRoute) : route('register') }}" class="primary-button text-sm" data-i18n="how_btn">
-                        {{ auth()->check() ? 'Buka Workspace Kamu' : 'Daftarkan Ormawa Sekarang' }}
-                        <span aria-hidden="true">→</span>
+                    <a href="{{ auth()->check() ? route($dashboardRoute) : route('register') }}" class="primary-button text-sm">
+                        <span data-i18n="how_btn">{{ auth()->check() ? 'Buka Workspace Kamu' : 'Daftarkan Ormawa Sekarang' }}</span>
+                        <x-ui-icon name="arrow-right" class="h-4 w-4" />
                     </a>
                 </div>
             </div>
 
-            <div class="space-y-4">
-                <article class="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-5 shadow-sm transition hover:shadow-md" data-animate>
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#6C63FF]/10 text-base font-bold text-[#6C63FF] dark:text-[#A5A0FF]">
-                        01
-                    </span>
+            <div class="relative space-y-3">
+                <div class="absolute bottom-8 left-9 top-8 hidden w-px bg-gradient-to-b from-[#6C63FF]/30 via-[#339AF0]/30 to-[#51CF66]/30 sm:block" aria-hidden="true"></div>
+                <article class="relative flex gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4">
+                    <span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#6C63FF]/10 text-[#6C63FF] dark:text-[#A5A0FF]"><x-ui-icon name="users" class="h-5 w-5" /></span>
                     <div>
-                        <h3 class="font-bold text-slate-800 dark:text-slate-100" data-i18n="step_1_title">Daftar & Verifikasi Email</h3>
-                        <p class="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="step_1_desc">
-                            Buat akun organisasi menggunakan email resmi kegiatan. Verifikasi email dilakukan untuk menjaga validitas ormawa.
-                        </p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#6C63FF] dark:text-[#A5A0FF]" data-i18n="step_1_kicker">Mulai dari organisasi</p>
+                        <h3 class="mt-0.5 text-[15px] font-bold leading-snug text-slate-800 dark:text-slate-100" data-i18n="step_1_title">Daftar dan verifikasi akun</h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="step_1_desc">Daftar dengan email aktif dan verifikasi akun. Setelah itu, kelola kegiatan lewat dashboard Ormawa.</p>
                     </div>
                 </article>
 
-                <article class="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-5 shadow-sm transition hover:shadow-md" data-animate>
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#339AF0]/10 text-base font-bold text-[#339AF0] dark:text-[#74C0FC]">
-                        02
-                    </span>
+                <article class="relative flex gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4">
+                    <span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#339AF0]/10 text-[#339AF0] dark:text-[#74C0FC]"><x-ui-icon name="document" class="h-5 w-5" /></span>
                     <div>
-                        <h3 class="font-bold text-slate-800 dark:text-slate-100" data-i18n="step_2_title">Unggah Kebutuhan Sponsorship</h3>
-                        <p class="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="step_2_desc">
-                            Cantumkan deskripsi acara, target sasaran peserta, paket sponsor (Platinum, Gold, Silver), dan batas waktu pengajuan.
-                        </p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#339AF0] dark:text-[#74C0FC]" data-i18n="step_2_kicker">Susun kebutuhan acara</p>
+                        <h3 class="mt-0.5 text-[15px] font-bold leading-snug text-slate-800 dark:text-slate-100" data-i18n="step_2_title">Buat kampanye dan lengkapi proposal</h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="step_2_desc">Isi detail acara, unggah proposal PDF, lalu tambahkan kebutuhan sponsorship dan benefit. Simpan draft untuk dilanjutkan nanti.</p>
                     </div>
                 </article>
 
-                <article class="flex gap-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-5 shadow-sm transition hover:shadow-md" data-animate>
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#51CF66]/10 text-base font-bold text-[#51CF66] dark:text-[#69DB7C]">
-                        03
-                    </span>
+                <article class="relative flex gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4">
+                    <span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400"><x-ui-icon name="chart" class="h-5 w-5" /></span>
                     <div>
-                        <h3 class="font-bold text-slate-800 dark:text-slate-100" data-i18n="step_3_title">Persetujuan & Realisasi Kemitraan</h3>
-                        <p class="mt-1 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="step_3_desc">
-                            Terima notifikasi persetujuan dari mitra sponsor, sepakati MoU, dan unduh laporan resmi untuk transparansi pendanaan.
-                        </p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400" data-i18n="step_3_kicker">Ajukan untuk ditinjau</p>
+                        <h3 class="mt-0.5 text-[15px] font-bold leading-snug text-slate-800 dark:text-slate-100" data-i18n="step_3_title">Pantau proses review dan publikasi</h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="step_3_desc">Kirim kampanye untuk review, pantau statusnya, lalu publikasikan agar tampil di katalog kegiatan.</p>
+                    </div>
+                </article>
+
+                <article class="relative flex gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#FAFBFF] dark:bg-[#1E293B] p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-4">
+                    <span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#51CF66]/10 text-[#36A852] dark:text-[#69DB7C]"><x-ui-icon name="handshake" class="h-5 w-5" /></span>
+                    <div>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-[#36A852] dark:text-[#69DB7C]" data-i18n="step_4_kicker">Temukan kecocokan</p>
+                        <h3 class="mt-0.5 text-[15px] font-bold leading-snug text-slate-800 dark:text-slate-100" data-i18n="step_4_title">Buka peluang kolaborasi dengan mitra</h3>
+                        <p class="mt-1 text-[13px] leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="step_4_desc">Mitra meninjau detail acara dan kebutuhan dukungan sebagai dasar menjajaki kerja sama.</p>
                     </div>
                 </article>
             </div>
@@ -364,7 +370,7 @@
         <div class="mx-auto max-w-7xl">
             <div class="mx-auto max-w-2xl text-center" data-animate>
                 <div class="inline-flex items-center gap-1.5 rounded-full bg-[#51CF66]/10 px-3 py-1 text-xs font-bold text-[#51CF66] dark:text-[#69DB7C]">
-                    <span>👥</span> <span data-i18n="target_badge">Target Pengguna</span>
+                    <x-ui-icon name="users" class="h-4 w-4" /> <span data-i18n="target_badge">Target Pengguna</span>
                 </div>
                 <h2 class="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl" data-i18n="target_title">
                     Dua Pihak, Satu Frekuensi.
@@ -376,7 +382,7 @@
 
             <div class="mt-10 grid gap-6 md:grid-cols-2" data-animate>
                 <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131A2A] p-7 shadow-sm">
-                    <div class="inline-flex rounded-xl bg-[#6C63FF]/10 p-3 text-2xl">🎓</div>
+                    <div class="inline-flex rounded-xl bg-[#6C63FF]/10 p-3 text-[#6C63FF]"><x-ui-icon name="academic-cap" class="h-7 w-7" /></div>
                     <h3 class="mt-4 text-xl font-bold text-slate-800 dark:text-slate-100" data-i18n="target_ormawa_title">Untuk Organisasi Mahasiswa</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="target_ormawa_desc">
                         BEM, Himpunan Mahasiswa (Hima), Unit Kegiatan Mahasiswa (UKM), maupun kepanitiaan ad-hoc yang ingin memperluas jangkauan mitra pendukung acara kampus.
@@ -389,7 +395,7 @@
                 </div>
 
                 <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131A2A] p-7 shadow-sm">
-                    <div class="inline-flex rounded-xl bg-[#339AF0]/10 p-3 text-2xl">💼</div>
+                    <div class="inline-flex rounded-xl bg-[#339AF0]/10 p-3 text-[#339AF0]"><x-ui-icon name="briefcase" class="h-7 w-7" /></div>
                     <h3 class="mt-4 text-xl font-bold text-slate-800 dark:text-slate-100" data-i18n="target_sponsor_title">Untuk Mitra Industri & Sponsor</h3>
                     <p class="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400" data-i18n="target_sponsor_desc">
                         Brand, startup, korporasi, hingga UMKM yang ingin berinvestasi dalam branding generasi muda dan menyasar demografi mahasiswa berpotensi.
@@ -526,7 +532,7 @@
             nav_how_it_works: 'Cara Kerja',
             nav_audience: 'Untuk Siapa',
             btn_dashboard: 'Masuk',
-            btn_register: 'Daftar Ormawa ✨',
+            btn_register: 'Daftar Ormawa',
             hero_badge: 'Platform Sponsorship Mahasiswa Terdepan',
             hero_title_1: 'Bikin Acara Kampus Makin Nyata bareng',
             hero_title_2: 'Mitra Terbaik.',
@@ -567,16 +573,24 @@
             feat_2_desc: 'Setiap perubahan status dari pengajuan hingga persetujuan mitra langsung dikabarkan ke dashboard tanpa harus nunggu kabar lama.',
             feat_3_title: 'Laporan & Export Dokumen',
             feat_3_desc: 'Unduh ringkasan snapshot ke format PDF dan Excel untuk keperluan LPJ (Laporan Pertanggungjawaban) kemahasiswaan kampus.',
-            how_badge: '3 Langkah Mudah',
-            how_title: 'Dari Gagasan Hingga Panggung Acara.',
-            how_desc: 'Alur kemitraan dibuat ringkas agar panitia kegiatan bisa lebih fokus pada eksekusi konten acara terbaik mereka.',
+            how_badge: 'Alur Kolaborasi',
+            how_title: 'Kolaborasi Jelas, Sejak Persiapan hingga Publikasi.',
+            how_desc: 'Buat akun organisasi, siapkan kebutuhan acara, lalu ajukan kampanye untuk ditinjau. Setelah tayang, mitra dapat menemukan kegiatan dan menilai peluang kerja sama lewat informasi yang tersusun rapi.',
+            how_point_1: 'Profil organisasi terverifikasi',
+            how_point_2: 'Progres dapat dipantau',
             how_btn: 'Daftarkan Ormawa Sekarang',
-            step_1_title: 'Daftar & Verifikasi Email',
-            step_1_desc: 'Buat akun organisasi menggunakan email resmi kegiatan. Verifikasi email dilakukan untuk menjaga validitas ormawa.',
-            step_2_title: 'Unggah Kebutuhan Sponsorship',
-            step_2_desc: 'Cantumkan deskripsi acara, target sasaran peserta, paket sponsor (Platinum, Gold, Silver), dan batas waktu pengajuan.',
-            step_3_title: 'Persetujuan & Realisasi Kemitraan',
-            step_3_desc: 'Terima notifikasi persetujuan dari mitra sponsor, sepakati MoU, dan unduh laporan resmi untuk transparansi pendanaan.',
+            step_1_kicker: 'Mulai dari organisasi',
+            step_1_title: 'Daftar dan verifikasi akun',
+            step_1_desc: 'Daftarkan organisasi dengan email aktif, lalu selesaikan verifikasi. Setelah akun siap, masuk ke dashboard Ormawa untuk mengelola kegiatan.',
+            step_2_kicker: 'Susun kebutuhan acara',
+            step_2_title: 'Buat kampanye dan lengkapi proposal',
+            step_2_desc: 'Catat informasi acara, unggah proposal PDF, dan rinci item sponsorship serta benefit yang ditawarkan. Simpan sebagai draft bila masih perlu dilengkapi.',
+            step_3_kicker: 'Ajukan untuk ditinjau',
+            step_3_title: 'Pantau proses review dan publikasi',
+            step_3_desc: 'Ajukan kampanye untuk review, cek statusnya di dashboard, dan publikasikan saat siap. Kampanye yang terbit dapat ditemukan melalui katalog kegiatan.',
+            step_4_kicker: 'Temukan kecocokan',
+            step_4_title: 'Buka peluang kolaborasi dengan mitra',
+            step_4_desc: 'Mitra meninjau detail kegiatan, kebutuhan dukungan, dan benefit yang tersedia. Informasi kampanye membantu kedua pihak memulai penjajakan dengan konteks yang jelas.',
             target_badge: 'Target Pengguna',
             target_title: 'Dua Pihak, Satu Frekuensi.',
             target_desc: 'Sistem dirancang dengan antarmuka khusus yang memenuhi kebutuhan masing-masing pengguna.',
@@ -615,7 +629,7 @@
             nav_how_it_works: 'How It Works',
             nav_audience: 'For Whom',
             btn_dashboard: 'Sign In',
-            btn_register: 'Register Ormawa ✨',
+            btn_register: 'Register Ormawa',
             hero_badge: 'Leading Student Sponsorship Platform',
             hero_title_1: 'Make Campus Events Happen with',
             hero_title_2: 'The Best Partners.',
@@ -656,16 +670,24 @@
             feat_2_desc: 'Every status change from submission to partner approval is immediately delivered to your dashboard.',
             feat_3_title: 'Reports & Document Export',
             feat_3_desc: 'Download snapshot summaries in PDF and Excel format for your official campus accountability reports (LPJ).',
-            how_badge: '3 Easy Steps',
-            how_title: 'From Great Ideas to the Main Stage.',
-            how_desc: 'The partnership pipeline is streamlined so committees can focus more on executing exceptional events.',
+            how_badge: 'How Collaboration Works',
+            how_title: 'A Clear Path from Planning to Publication.',
+            how_desc: 'Create an organization account, prepare your event needs, and submit a campaign for review. Once published, sponsors can discover your event and assess the opportunity through clear, organized information.',
+            how_point_1: 'Verified organization profile',
+            how_point_2: 'Trackable progress',
             how_btn: 'Register Ormawa Now',
-            step_1_title: 'Register & Verify Email',
-            step_1_desc: 'Create an organization account using your official event email. Email verification keeps our community trustworthy.',
-            step_2_title: 'Post Sponsorship Needs',
-            step_2_desc: 'List event details, audience targets, sponsor tiers (Platinum, Gold, Silver), and submission deadlines.',
-            step_3_title: 'Approval & Partnership Launch',
-            step_3_desc: 'Receive partner approvals, agree on MoUs, and download official reports for complete financial transparency.',
+            step_1_kicker: 'Start with your organization',
+            step_1_title: 'Register and verify your account',
+            step_1_desc: 'Register with an active email and verify your account. Then manage activities from the Ormawa dashboard.',
+            step_2_kicker: 'Prepare your event needs',
+            step_2_title: 'Create a campaign and complete your proposal',
+            step_2_desc: 'Add event details, upload a PDF proposal, and list sponsorship needs and benefits. Save a draft to continue later.',
+            step_3_kicker: 'Submit for review',
+            step_3_title: 'Track review and publication',
+            step_3_desc: 'Submit your campaign for review, track its status, then publish it to the event catalog.',
+            step_4_kicker: 'Find the right fit',
+            step_4_title: 'Open collaboration opportunities with partners',
+            step_4_desc: 'Sponsors review event details and support needs as a starting point for exploring a partnership.',
             target_badge: 'Target Audience',
             target_title: 'Two Parties, One Frequency.',
             target_desc: 'Designed with tailored interfaces to meet the distinct needs of each user group.',
