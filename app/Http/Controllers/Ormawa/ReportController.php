@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Http\Controllers\Ormawa;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Campaign;
+use App\Models\Report;
+use App\Models\User;
+use App\Notifications\ReportAvailableNotification;
+use App\Services\AuditLogService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ReportController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $reports = Report::query()
+            ->with(['campaign:id,title', 'uploader:id,name'])
+            ->whereHas('campaign', fn ($query) => $query->where('user_id', $request->user()->id))
+            ->when($request->filled('type'), fn ($query) => $query->where('type', $request->string('type')))
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        $campaigns = Campaign::query()->where('user_id', $request->user()->id)->orderBy('title')->get(['id', 'title']);
+
+        return view('ormawa.reports.index', compact('reports', 'campaigns'));
+    }
+
+    public function create(Request $request): View
+    {
+        $campaigns = Campaign::query()
+            ->where('user_id', $request->user()->id)
+            ->orderBy('title')
+            ->get(['id', 'title']);
+
+        abort_if($campaigns->isEmpty(), 422, 'Buat campaign terlebih dahulu sebelum mengunggah laporan.');
+
+        return view('ormawa.reports.create', compact('campaigns'));
+    }
+
+    public function store(Request $request, AuditLogService $audit): RedirectResponse
+    {
+        $validated = $request->validate([
+            'campaign_id' => ['required', 'integer', Rule::exists('campaigns', 'id')->where('user_id', $request->user()->id)],
+            'type' => ['required', Rule::in([Report::TYPE_LPJ, Report::TYPE_POP])],
+            'category' => ['required', 'string', 'max:100'],
+            'title' => ['required', 'string', 'max:160'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
+        ], [
+            'campaign_id.exists' => 'Campaign tidak ditemukan atau bukan milik akun kamu.',
+            'file.mimes' => 'File harus berupa PDF, JPG, PNG, atau WEBP.',
+            'file.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $campaign = Campaign::findOrFail($validated['campaign_id']);
+        $file = $request->file('file');
+        $path = $file->store('reports/'.$campaign->id, 'local');
+
+        try {
+            $report = Report::create([
+                'campaign_id' => $campaign->id,
+                'user_id' => $request->user()->id,
+                'type' => $validated['type'],
+                'category' => $validated['category'],
+                'title' => $validated['title'],
+                'description' => $validated['description'] ?? null,
+                'disk' => 'local',
+                'file_path' => $path,
+                'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+                'file_size' => $file->getSize(),
+            ]);
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
+
+        $audit->record('report.uploaded', $report, [], [
+            'campaign_id' => $campaign->id,
+            'type' => $report->type,
+            'title' => $report->title,
+            'file_path' => $report->file_path,
+        ], $request);
+
+        $admins = User::role('super_admin')->get();
+        if ($admins->isNotEmpty()) {
+            Notification::send($admins, new ReportAvailableNotification($report->load(['campaign', 'uploader'])));
+        }
+
+        return redirect()->route('ormawa.reports.index')->with('success', 'Dokumen laporan berhasil diunggah.');
+    }
+
+    public function show(Request $request, Report $report): View
+    {
+        $this->authorizeReport($request, $report);
+        $report->load(['campaign:id,title', 'uploader:id,name']);
+
+        return view('ormawa.reports.show', compact('report'));
+    }
+
+    public function preview(Request $request, Report $report, AuditLogService $audit): StreamedResponse
+    {
+        $this->authorizeReport($request, $report);
+        abort_unless($report->isPdf(), 415, 'Pratinjau hanya tersedia untuk dokumen PDF.');
+        abort_unless(Storage::disk($report->disk)->exists($report->file_path), 404);
+
+        $audit->record('report.previewed', $report, [], ['file_path' => $report->file_path], $request);
+
+        return Storage::disk($report->disk)->response($report->file_path, $report->original_name, [
+            'Content-Type' => $report->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'; sandbox",
+        ], 'inline');
+    }
+
+    public function download(Request $request, Report $report, AuditLogService $audit): StreamedResponse
+    {
+        $this->authorizeReport($request, $report);
+        abort_unless(Storage::disk($report->disk)->exists($report->file_path), 404);
+
+        $audit->record('report.downloaded', $report, [], ['file_path' => $report->file_path], $request);
+
+        return Storage::disk($report->disk)->download($report->file_path, $report->original_name, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function destroy(Request $request, Report $report, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeReport($request, $report);
+        $snapshot = $report->only(['id', 'campaign_id', 'type', 'title', 'file_path']);
+
+        Storage::disk($report->disk)->delete($report->file_path);
+        $report->delete();
+        $audit->record('report.deleted', null, $snapshot, [], $request);
+
+        return redirect()->route('ormawa.reports.index')->with('success', 'Dokumen laporan berhasil dihapus.');
+    }
+
+    private function authorizeReport(Request $request, Report $report): void
+    {
+        abort_unless($report->campaign()->where('user_id', $request->user()->id)->exists(), 403);
+    }
+}

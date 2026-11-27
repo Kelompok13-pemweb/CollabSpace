@@ -79,6 +79,11 @@ class Campaign extends Model
         return $this->hasMany(CampaignBenefit::class);
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class);
+    }
+
     public function isDraft(): bool
     {
         return $this->status === self::STATUS_DRAFT;
