@@ -5,6 +5,9 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\PublicCampaignController;
+use App\Http\Controllers\Ormawa\ReportController;
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AdminReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing')->name('home');
@@ -32,9 +35,21 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
     Route::prefix('admin')->name('admin.')->middleware('role:super_admin')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+        Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/{report}/preview', [AdminReportController::class, 'preview'])->name('reports.preview');
+        Route::get('/reports/{report}/download', [AdminReportController::class, 'download'])->name('reports.download');
     });
     Route::prefix('ormawa')->name('ormawa.')->middleware('role:ormawa')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'ormawa'])->name('dashboard');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/create', [ReportController::class, 'create'])->name('reports.create');
+        Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
+        Route::get('/reports/{report}', [ReportController::class, 'show'])->name('reports.show');
+        Route::get('/reports/{report}/preview', [ReportController::class, 'preview'])->name('reports.preview');
+        Route::get('/reports/{report}/download', [ReportController::class, 'download'])->name('reports.download');
+        Route::delete('/reports/{report}', [ReportController::class, 'destroy'])->name('reports.destroy');
 
         Route::resource('events', EventController::class)->except(['show']);
 
