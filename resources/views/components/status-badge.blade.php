@@ -11,4 +11,5 @@
     'negotiating' => 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300 ring-violet-600/20 dark:ring-violet-500/30',
     'expired' => 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 ring-slate-500/20 dark:ring-slate-700',
 ])
-<span {{ $attributes->class(['inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold capitalize ring-1 ring-inset', $styles[$status] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 ring-slate-500/20 dark:ring-slate-700']) }}>{{ str($status)->replace('_', ' ') }}</span>
+@php($labels = ['active' => 'Aktif', 'pending' => 'Menunggu', 'suspended' => 'Ditangguhkan', 'approved' => 'Disetujui', 'rejected' => 'Ditolak', 'agreed' => 'Disepakati', 'ongoing' => 'Berjalan', 'completed' => 'Selesai', 'negotiating' => 'Negosiasi', 'expired' => 'Kedaluwarsa', 'draft' => 'Draf'])
+<span {{ $attributes->class(['inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset', $styles[$status] ?? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 ring-slate-500/20 dark:ring-slate-700']) }} data-i18n="status_{{ $status }}">{{ $labels[$status] ?? str($status)->replace('_', ' ') }}</span>

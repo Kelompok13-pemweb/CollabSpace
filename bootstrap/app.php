@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureAccountIsUsable;
 use App\Http\Middleware\RoleMiddleware;
+use App\Http\Middleware\SanitizeRichTextInput;
 use App\Http\Middleware\ValidateSponsorMagicLink;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->web(append: [SanitizeRichTextInput::class]);
         $middleware->redirectUsersTo(function (Request $request) {
             $user = $request->user();
 

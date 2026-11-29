@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Campaign;
 use App\Models\Event;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -219,8 +220,12 @@ class CampaignController extends Controller
                 },
             ],
             'title' => ['required', 'string', 'max:255'],
-            'summary' => ['nullable', 'string', 'max:1000'],
-            'description' => ['nullable', 'string'],
+            'summary' => ['nullable', 'string', 'max:5000', function ($attribute, $value, $fail) {
+                if (RichText::plainLength($value) > 1000) $fail('Ringkasan maksimal 1.000 karakter.');
+            }],
+            'description' => ['nullable', 'string', 'max:30000', function ($attribute, $value, $fail) {
+                if (RichText::plainLength($value) > 10000) $fail('Deskripsi campaign maksimal 10.000 karakter.');
+            }],
             'proposal' => [$requireProposal ? 'required' : 'nullable', 'file', 'mimes:pdf', 'max:5120'],
             'items' => ['nullable', 'array'],
             'items.*.type' => ['required_with:items', 'in:uang,barang,jasa'],

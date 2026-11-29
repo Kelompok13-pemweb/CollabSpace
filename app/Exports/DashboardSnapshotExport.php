@@ -7,15 +7,15 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 
 class DashboardSnapshotExport implements FromArray, WithHeadings
 {
-    public function __construct(private readonly string $role) {}
+    public function __construct(private readonly array $rows) {}
 
     public function headings(): array
     {
-        return ['Ringkasan', 'Nilai'];
+        return ['Data', 'Nilai'];
     }
 
     public function array(): array
     {
-        return [['Role', $this->role], ['Status', 'Snapshot demo'], ['Dibuat', now()->toDateTimeString()]];
+        return $this->rows;
     }
 }

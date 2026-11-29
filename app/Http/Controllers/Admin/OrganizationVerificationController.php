@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrganizationVerification;
+use App\Support\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -15,7 +16,7 @@ class OrganizationVerificationController extends Controller
             ->latest()
             ->get();
 
-        return view('admin.verifications.index', compact('verifications'));
+        return view('admin.verification.index', compact('verifications'));
     }
 
     public function approve($id)
@@ -35,7 +36,7 @@ class OrganizationVerificationController extends Controller
     public function reject(Request $request, $id)
     {
         $request->validate([
-            'verification_notes' => 'required|string|max:1000',
+            'verification_notes' => ['required', 'string', 'max:4000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 1000) $fail('Catatan verifikasi maksimal 1.000 karakter.'); }],
         ]);
 
         $verification = OrganizationVerification::findOrFail($id);
@@ -53,7 +54,7 @@ class OrganizationVerificationController extends Controller
     public function requestRevision(Request $request, $id)
     {
         $request->validate([
-            'verification_notes' => 'required|string|max:1000',
+            'verification_notes' => ['required', 'string', 'max:4000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 1000) $fail('Catatan verifikasi maksimal 1.000 karakter.'); }],
         ]);
 
         $verification = OrganizationVerification::findOrFail($id);

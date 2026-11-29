@@ -17,7 +17,7 @@ class ReportAvailableNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database', 'mail'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -31,5 +31,15 @@ class ReportAvailableNotification extends Notification
             ->line('Pengunggah: '.$this->report->uploader->name)
             ->line('Silakan masuk ke CollabSpace untuk meninjau dokumen tersebut.')
             ->salutation('CollabSpace');
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'title' => 'Dokumen laporan baru tersedia',
+            'message' => $this->report->title.' · '.$this->report->campaign->title,
+            'url' => route('admin.reports.index'),
+            'icon' => 'document',
+        ];
     }
 }

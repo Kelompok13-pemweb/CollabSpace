@@ -8,6 +8,10 @@ use App\Models\SponsorshipApproval;
 use App\Models\SponsorshipMagicLink;
 use App\Models\SponsorshipOfferVersion;
 use App\Models\SponsorshipRequest;
+use App\Models\User;
+use App\Notifications\SponsorshipInvitationNotification;
+use App\Services\AuditLogService;
+use App\Support\RichText;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -37,7 +41,8 @@ class SponsorshipController extends Controller
         $data = $request->validate([
             'campaign_id' => ['required', 'integer', 'exists:campaigns,id'], 'sponsor_name' => ['required', 'string', 'max:160'],
             'contact_name' => ['nullable', 'string', 'max:120'], 'sponsor_email' => ['required', 'email', 'max:255'],
-            'response_due_at' => ['required', 'date', 'after:now'], 'invitation_message' => ['nullable', 'string', 'max:3000'],
+            'response_due_at' => ['required', 'date', 'after:now'],
+            'invitation_message' => ['nullable', 'string', 'max:10000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 3000) $fail('Pesan undangan maksimal 3.000 karakter.'); }],
         ]);
         $campaign = Campaign::with('event')->where('user_id', $request->user()->id)->where('status', Campaign::STATUS_PUBLISHED)->findOrFail($data['campaign_id']);
         $sponsorshipRequest = DB::transaction(function () use ($request, $data, $campaign) {
@@ -61,12 +66,15 @@ class SponsorshipController extends Controller
         return view('ormawa.sponsorship.show', compact('sponsorshipRequest'));
     }
 
-    public function invite(Request $request, SponsorshipRequest $sponsorshipRequest)
+    public function invite(Request $request, SponsorshipRequest $sponsorshipRequest, AuditLogService $audit)
     {
         $this->authorizeOwner($request, $sponsorshipRequest);
         abort_unless($sponsorshipRequest->status === 'draft', 422);
         $sponsorshipRequest->update(['status' => 'pending', 'invited_at' => now()]);
         $this->issueLink($sponsorshipRequest);
+        $registeredSponsor = User::where('email', $sponsorshipRequest->sponsor_email)->first();
+        $registeredSponsor?->notify(new SponsorshipInvitationNotification($sponsorshipRequest->load(['campaign', 'user'])));
+        $audit->record('sponsorship_invited', $sponsorshipRequest, [], ['sponsor_email' => $sponsorshipRequest->sponsor_email]);
         return back()->with('status', 'Undangan dikirim ke '.$sponsorshipRequest->sponsor_email.'. Status respons: Pending.');
     }
 
@@ -85,7 +93,7 @@ class SponsorshipController extends Controller
         $token = Str::random(64);
         $link = SponsorshipMagicLink::create(['sponsorship_request_id' => $sponsorshipRequest->id, 'token_hash' => hash('sha256', $token), 'expires_at' => min($sponsorshipRequest->response_due_at, now()->addDays(7))]);
         $url = route('sponsor.guest.portal', ['token' => $token]);
-        $intro = $sponsorshipRequest->invitation_message ?: 'Kami mengundang Anda untuk meninjau penawaran kerja sama ini.';
+        $intro = RichText::plainText($sponsorshipRequest->invitation_message) ?: 'Kami mengundang Anda untuk meninjau penawaran kerja sama ini.';
         $body = "Halo {$sponsorshipRequest->contact_name},\n\n{$intro}\n\n{$sponsorshipRequest->user->name} mengundang {$sponsorshipRequest->sponsor_name} untuk campaign {$sponsorshipRequest->campaign->title}.\n\nBuka portal privat: {$url}\nTautan berlaku sampai {$link->expires_at->timezone(config('app.timezone'))->format('d M Y H:i')} dan hanya untuk request {$sponsorshipRequest->code}.";
         Mail::raw($body, fn ($message) => $message->to($sponsorshipRequest->sponsor_email, $sponsorshipRequest->contact_name)->subject('Undangan sponsorship · '.$sponsorshipRequest->campaign->title));
     }
@@ -112,7 +120,7 @@ class SponsorshipController extends Controller
 
     public function guestMessage(Request $request, string $token)
     {
-        $data = $request->validate(['body' => ['required', 'string', 'max:3000']]);
+        $data = $request->validate(['body' => ['required', 'string', 'max:10000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 3000) $fail('Pesan maksimal 3.000 karakter.'); }]]);
         $link = $request->attributes->get('sponsor_magic_link');
         $link->request->messages()->create(['sender_type' => 'sponsor', 'body' => $data['body']]);
         return back()->with('status', 'Pesan berhasil dikirim.');
@@ -120,7 +128,7 @@ class SponsorshipController extends Controller
 
     public function guestOffer(Request $request, string $token)
     {
-        $data = $request->validate(['amount' => ['nullable', 'numeric', 'min:0', 'max:999999999999'], 'note' => ['required', 'string', 'max:2000']]);
+        $data = $request->validate(['amount' => ['nullable', 'numeric', 'min:0', 'max:999999999999'], 'note' => ['required', 'string', 'max:8000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 2000) $fail('Catatan maksimal 2.000 karakter.'); }]]);
         $link = $request->attributes->get('sponsor_magic_link');
         $sr = $link->request;
         abort_unless(in_array($sr->status, ['pending', 'negotiating'], true), 422);
@@ -139,8 +147,11 @@ class SponsorshipController extends Controller
         $data = $request->validate(['approver_name' => ['required', 'string', 'max:120'], 'approved' => ['accepted']]);
         $link = $request->attributes->get('sponsor_magic_link');
         $sr = $link->request;
-        abort_unless(in_array($sr->status, ['pending', 'negotiating'], true), 422);
         $offer = $sr->offerVersions()->latest('version')->firstOrFail();
+        if ($offer->approvals()->where('approver_type', 'sponsor')->exists()) {
+            return back()->with('status', 'Persetujuan sponsor untuk versi '.$offer->version.' sudah tercatat.');
+        }
+        abort_unless(in_array($sr->status, ['pending', 'negotiating'], true), 422);
         SponsorshipApproval::firstOrCreate(['offer_version_id' => $offer->id, 'approver_type' => 'sponsor'], ['approver_name' => $data['approver_name'], 'approver_email' => $sr->sponsor_email, 'approved_at' => now()]);
         $this->markAgreedIfComplete($sr, $offer);
         return back()->with('status', 'Persetujuan sponsor untuk versi '.$offer->version.' telah dicatat.');
@@ -148,7 +159,7 @@ class SponsorshipController extends Controller
 
     public function guestReject(Request $request, string $token)
     {
-        $data = $request->validate(['reason' => ['nullable', 'string', 'max:1000']]);
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:4000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 1000) $fail('Alasan maksimal 1.000 karakter.'); }]]);
         $link = $request->attributes->get('sponsor_magic_link');
         $sr = $link->request;
         abort_unless(in_array($sr->status, ['pending', 'negotiating'], true), 422);
@@ -160,8 +171,11 @@ class SponsorshipController extends Controller
     public function approveAsOrmawa(Request $request, SponsorshipRequest $sponsorshipRequest, SponsorshipOfferVersion $offer)
     {
         $this->authorizeOwner($request, $sponsorshipRequest);
-        abort_unless(in_array($sponsorshipRequest->status, ['pending', 'negotiating'], true), 422);
         abort_unless((int) $offer->sponsorship_request_id === (int) $sponsorshipRequest->id, 404);
+        if ($offer->approvals()->where('approver_type', 'ormawa')->exists()) {
+            return back()->with('status', 'Persetujuan Ormawa untuk versi '.$offer->version.' sudah tercatat.');
+        }
+        abort_unless(in_array($sponsorshipRequest->status, ['pending', 'negotiating'], true), 422);
         SponsorshipApproval::firstOrCreate(['offer_version_id' => $offer->id, 'approver_type' => 'ormawa'], ['user_id' => $request->user()->id, 'approver_name' => $request->user()->name, 'approver_email' => $request->user()->email, 'approved_at' => now()]);
         $this->markAgreedIfComplete($sponsorshipRequest, $offer);
         return back()->with('status', 'Persetujuan Ormawa untuk versi '.$offer->version.' telah dicatat.');

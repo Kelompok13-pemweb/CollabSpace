@@ -112,10 +112,10 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
     });
 
     Route::put('/profile', [DashboardController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/notifications/read-all', [DashboardController::class, 'markNotificationsRead'])->name('notifications.read-all');
 
     Route::get('/dashboard/export/pdf', [DashboardController::class, 'exportPdf'])->name('dashboard.export.pdf');
     Route::get('/dashboard/export/excel', [DashboardController::class, 'exportExcel'])->name('dashboard.export.excel');
-    Route::post('/dashboard/import/excel', [DashboardController::class, 'importExcel'])->name('dashboard.import.excel');
 });
 
 // Rute publikasi campaign (daftar campaign terbit & detail/pratinjau sesuai aturan akses)

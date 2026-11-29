@@ -91,9 +91,9 @@
                                           method="POST">
                                         @csrf
 
-                                        <input type="text" name="verification_notes"
+                                        <textarea name="verification_notes" rows="2"
                                             placeholder="Alasan penolakan"
-                                            class="border rounded p-2 w-full mb-2" required>
+                                            class="field-input mb-2" required>{{ old('verification_notes') }}</textarea>
 
                                         <button type="submit"
                                             class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg w-full">
@@ -105,9 +105,9 @@
                                           method="POST">
                                         @csrf
 
-                                        <input type="text" name="verification_notes"
+                                        <textarea name="verification_notes" rows="2"
                                             placeholder="Catatan revisi"
-                                            class="border rounded p-2 w-full mb-2" required>
+                                            class="field-input mb-2" required>{{ old('verification_notes') }}</textarea>
 
                                         <button type="submit"
                                             class="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded-lg w-full">

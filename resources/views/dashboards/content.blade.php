@@ -3,17 +3,17 @@
         <div class="inline-flex items-center gap-2 rounded-full bg-[#6C63FF]/10 px-3 py-1.5 text-xs font-semibold text-[#6C63FF] dark:text-[#A5A0FF]">
             {{ $roleLabel }} workspace
         </div>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800 dark:text-white sm:text-3xl">{{ $heading }}</h1>
-        <p class="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">{{ $description }}</p>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800 dark:text-white sm:text-3xl" data-i18n="{{ $headingKey }}">{{ $heading }}</h1>
+        <p class="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400" data-i18n="{{ $descriptionKey }}">{{ $description }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
         <a class="secondary-button" href="{{ route('dashboard.export.pdf') }}">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            Export PDF
+            <span data-i18n="export_pdf">Export summary PDF</span>
         </a>
         <a class="secondary-button" href="{{ route('dashboard.export.excel') }}">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            Export Excel
+            <span data-i18n="export_excel">Export summary Excel</span>
         </a>
     </div>
 </div>
@@ -30,32 +30,31 @@
     @foreach ($stats as $stat)
         <article class="surface-card">
             <div class="flex items-start justify-between">
-                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ $stat['label'] }}</p>
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400" data-i18n="{{ $stat['key'] ?? '' }}">{{ $stat['label'] }}</p>
                 <span class="flex h-9 w-9 items-center justify-center rounded-xl {{ $colors[$loop->index]['bg'] }} {{ $colors[$loop->index]['text'] }}">{!! $colors[$loop->index]['icon'] !!}</span>
             </div>
             <p class="mt-3 text-3xl font-bold tracking-tight text-slate-800 dark:text-white">{{ $stat['value'] }}</p>
-            <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{{ $stat['trend'] }}</p>
+            <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400" data-i18n="{{ ($stat['key'] ?? '').'_trend' }}">{{ $stat['trend'] }}</p>
         </article>
     @endforeach
 </section>
 
 <section class="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]" data-animate>
-    <x-chart-card id="activity-chart" title="Aktivitas kolaborasi" subtitle="Ringkasan aktivitas 7 hari terakhir" :series="$chartSeries" />
+    <x-chart-card id="activity-chart" title="Aktivitas kolaborasi" subtitle="Jumlah perubahan yang tercatat selama 7 hari terakhir" :series="$chartSeries" :labels="$activityLabels" />
     <div class="surface-card">
         <div class="flex items-start justify-between">
             <div>
-                <h2 class="font-bold text-slate-800 dark:text-white">Status akun</h2>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Status akses workspace kamu</p>
+                <h2 class="font-bold text-slate-800 dark:text-white" data-i18n="account_status">Status akun</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="account_access_summary">Status akses workspace kamu</p>
             </div>
             <x-status-badge :status="auth()->user()->account_status" />
         </div>
         <div class="mt-5 rounded-xl bg-[#FAFBFF] dark:bg-[#1E293B] p-4">
-            <p class="text-sm font-semibold text-slate-800 dark:text-white">✅ Workspace siap</p>
-            <p class="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-300">Autentikasi dan akses sudah aktif. Modul bisnis akan terhubung di sini.</p>
+            <p class="text-sm font-semibold text-slate-800 dark:text-white"><x-ui-icon name="check" class="mr-1 inline h-4 w-4 text-emerald-600" /><span data-i18n="{{ $accountStatus === 'active' ? 'account_active_text' : 'account_restricted_text' }}">{{ $accountStatus === 'active' ? 'Akun dapat menggunakan fitur sesuai peran dan izin yang diberikan.' : 'Beberapa fitur mungkin belum tersedia sampai status akun berubah.' }}</span></p>
         </div>
         <div class="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-3.5 text-sm">
-            <span class="text-slate-500 dark:text-slate-400">Verifikasi email</span>
-            <span class="font-medium text-[#51CF66] dark:text-[#69DB7C]">Terverifikasi ✓</span>
+            <span class="text-slate-500 dark:text-slate-400" data-i18n="email_verification">Verifikasi email</span>
+            <span class="font-medium {{ $emailVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}" data-i18n="{{ $emailVerified ? 'email_verified' : 'email_not_verified' }}">{{ $emailVerified ? 'Terverifikasi' : 'Belum diverifikasi' }}</span>
         </div>
     </div>
 </section>
@@ -64,22 +63,18 @@
     <div class="surface-card">
         <div class="mb-4 flex items-center justify-between">
             <div>
-                <h2 class="font-bold text-slate-800 dark:text-white">Aktivitas terbaru</h2>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Pembaruan di workspace kamu</p>
+                <h2 class="font-bold text-slate-800 dark:text-white" data-i18n="recent_activity">Aktivitas terbaru</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="workspace_updates">Pembaruan di workspace kamu</p>
             </div>
         </div>
-        <x-empty-state title="Belum ada aktivitas" description="Aktivitas akan muncul di sini setelah tim mulai mengelola kolaborasi." />
+        @forelse($recentActivity as $activity)
+            <div class="flex items-start justify-between gap-4 border-b border-slate-100 py-3 last:border-0 dark:border-slate-800">
+                <div class="min-w-0"><p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ str($activity->action)->replace('_', ' ')->headline() }}</p><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ $activity->user?->name ?? 'Pengguna dihapus' }}@if($activity->auditable_type) · {{ class_basename($activity->auditable_type) }} #{{ $activity->auditable_id }}@endif</p></div>
+                <time class="shrink-0 text-xs text-slate-400" datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->diffForHumans() }}</time>
+            </div>
+        @empty
+            <x-empty-state title="Belum ada aktivitas" description="Riwayat perubahan akan tampil setelah aktivitas dicatat oleh sistem." />
+        @endforelse
     </div>
-    <div class="surface-card">
-        <h2 class="font-bold text-slate-800 dark:text-white">Impor spreadsheet</h2>
-        <p class="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">Pratinjau file Excel/CSV.</p>
-        <form method="POST" action="{{ route('dashboard.import.excel') }}" enctype="multipart/form-data" class="mt-4 space-y-3">@csrf
-            <input name="file" type="file" accept=".xlsx,.xls,.csv" required class="field-input text-sm">
-            <x-form-error field="file" />
-            <button class="secondary-button w-full justify-center">
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                Upload & pratinjau
-            </button>
-        </form>
-    </div>
+    @include('dashboards.data-summary')
 </section>

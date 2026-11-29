@@ -1,11 +1,44 @@
 import './bootstrap';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function initializeRichTextEditors() {
+    if (!window.tinymce) return;
+
+    const darkMode = document.documentElement.classList.contains('dark');
+    window.tinymce.init({
+        selector: 'textarea',
+        license_key: 'gpl',
+        menubar: false,
+        plugins: 'lists wordcount',
+        toolbar: 'undo redo | bold italic underline | bullist numlist | removeformat',
+        skin: darkMode ? 'oxide-dark' : 'oxide',
+        skin_url: `/vendor/tinymce/skins/ui/${darkMode ? 'oxide-dark' : 'oxide'}`,
+        content_css: `/vendor/tinymce/skins/content/${darkMode ? 'dark' : 'default'}/content.min.css`,
+        height: 240,
+        resize: true,
+        statusbar: true,
+        branding: false,
+        promotion: false,
+        content_style: 'body { font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 14px; }',
+        convert_urls: false,
+        invalid_elements: 'script,style,iframe,object,embed,form,input,button,svg,math',
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initializeRichTextEditors);
+
 const charts = document.querySelectorAll('[data-chart]');
 if (charts.length) {
     import('apexcharts').then(({ default: ApexCharts }) => {
         charts.forEach((element) => {
             const series = JSON.parse(element.dataset.series || '[]');
+            const language = localStorage.getItem('collab_lang') || 'id';
+            const now = new Date();
+            const labels = Array.from({ length: 7 }, (_, index) => {
+                const day = new Date(now);
+                day.setDate(now.getDate() - 6 + index);
+                return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'id-ID', { weekday: 'short' }).format(day);
+            });
             new ApexCharts(element, {
                 chart: { type: 'area', height: 250, toolbar: { show: false }, fontFamily: 'Inter, ui-sans-serif, system-ui' },
                 series: [{ name: 'Aktivitas', data: series }],
@@ -14,7 +47,7 @@ if (charts.length) {
                 fill: { type: 'gradient', gradient: { opacityFrom: 0.24, opacityTo: 0.02 } },
                 dataLabels: { enabled: false },
                 grid: { borderColor: '#eef2f7', strokeDashArray: 4 },
-                xaxis: { categories: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'], labels: { style: { colors: '#94a3b8' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+                xaxis: { categories: labels, labels: { style: { colors: '#94a3b8' } }, axisBorder: { show: false }, axisTicks: { show: false } },
                 yaxis: { labels: { style: { colors: '#94a3b8' } } },
                 tooltip: { theme: 'light' },
             }).render();

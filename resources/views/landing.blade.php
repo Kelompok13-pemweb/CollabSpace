@@ -456,7 +456,7 @@
 <dialog id="sk-landing-modal" class="w-full max-w-lg rounded-2xl p-0 shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm">
     <div class="border-b border-slate-100 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-2">
-            <span class="text-base">📜</span>
+            <x-ui-icon name="document" class="h-5 w-5 text-[#6C63FF]" />
             <h2 class="font-bold text-slate-800 dark:text-slate-100 text-base" data-i18n="modal_terms_title">Syarat & Ketentuan Layanan</h2>
         </div>
         <button type="button" onclick="document.getElementById('sk-landing-modal').close()" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">

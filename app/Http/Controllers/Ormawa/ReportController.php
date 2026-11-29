@@ -10,6 +10,7 @@ use App\Models\SponsorshipRequest;
 use App\Models\User;
 use App\Notifications\ReportAvailableNotification;
 use App\Services\AuditLogService;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -68,7 +69,7 @@ class ReportController extends Controller
             'type' => ['required', Rule::in([Report::TYPE_LPJ, Report::TYPE_POP])],
             'category' => ['required', 'string', 'max:100'],
             'title' => ['required', 'string', 'max:160'],
-            'description' => ['nullable', 'string', 'max:5000'],
+            'description' => ['nullable', 'string', 'max:15000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 5000) $fail('Deskripsi laporan maksimal 5.000 karakter.'); }],
             'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
         ], [
             'campaign_id.exists' => 'Campaign tidak ditemukan atau bukan milik akun kamu.',
