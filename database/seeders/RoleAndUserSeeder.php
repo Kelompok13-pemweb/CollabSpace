@@ -17,10 +17,13 @@ class RoleAndUserSeeder extends Seeder
             Role::findOrCreate($roleName, 'web');
         }
 
+        // Akun bawaan aktif dan terverifikasi agar semua role bisa langsung dicoba.
         $accounts = [
             ['name' => 'Super Admin Demo', 'email' => 'admin@collabspace.test', 'role' => 'super_admin'],
-            ['name' => 'Ormawa Demo', 'email' => 'ormawa@collabspace.test', 'role' => 'ormawa'],
-            ['name' => 'Sponsor Demo', 'email' => 'sponsor@collabspace.test', 'role' => 'sponsor'],
+            ['name' => 'BEM KM IPB University', 'email' => 'ormawa@collabspace.test', 'role' => 'ormawa'],
+            ['name' => 'Himpunan Mahasiswa Komputer', 'email' => 'ormawa.pending@collabspace.test', 'role' => 'ormawa'],
+            ['name' => 'UKM Musik & Seni', 'email' => 'ormawa.revisi@collabspace.test', 'role' => 'ormawa'],
+            ['name' => 'PT Kopi Nusantara Tbk', 'email' => 'sponsor@collabspace.test', 'role' => 'sponsor'],
         ];
 
         foreach ($accounts as $account) {
