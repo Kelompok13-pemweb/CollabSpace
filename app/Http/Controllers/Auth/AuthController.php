@@ -54,16 +54,26 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
+            'account_type' => ['nullable', 'in:ormawa,sponsor'],
             'password' => ['required', 'confirmed', PasswordRule::min(10)->letters()->numbers()],
         ]);
 
+        $role = $data['account_type'] ?? 'ormawa';
+        unset($data['account_type']);
+        $activeUser = $request->user();
         $user = User::create($data + ['account_status' => 'pending']);
-        $user->assignRole('ormawa');
+        $user->assignRole($role);
         event(new Registered($user));
-        Auth::login($user);
-        $request->session()->regenerate();
 
-        return redirect()->route('verification.notice')->with('status', 'Kami mengirim tautan verifikasi ke email Anda.');
+        if (! $activeUser) {
+            Auth::login($user);
+            $request->session()->regenerate();
+
+            return redirect()->route('verification.notice')->with('status', 'Kami mengirim tautan verifikasi ke email Anda.');
+        }
+
+        return redirect()->route('register', ['account_type' => $role])
+            ->with('status', 'Akun berhasil dibuat. Tautan verifikasi sudah dikirim ke email akun baru; sesi akun yang sedang dipakai tetap aman.');
     }
 
     public function showForgotPassword(): View
@@ -111,14 +121,28 @@ class AuthController extends Controller
     public function verifyEmail(Request $request, int $id, string $hash): RedirectResponse
     {
         $user = User::findOrFail($id);
-        abort_unless((string) $user->getKey() === (string) $request->user()->getKey(), 403);
         abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
 
         if ($user->markEmailAsVerified()) {
             event(new Verified($user));
         }
 
-        return $this->dashboardRedirect($user)->with('status', 'Email berhasil diverifikasi.');
+        if ($user->hasRole('sponsor') && $user->account_status === User::ACCOUNT_PENDING) {
+            $user->update(['account_status' => User::ACCOUNT_ACTIVE]);
+        }
+
+        $user->syncSponsorSponsorshipRequests();
+
+        if ($request->user()?->is($user)) {
+            return $this->dashboardRedirect($user)->with('status', 'Email berhasil diverifikasi.');
+        }
+
+        if ($request->user()) {
+            return redirect()->route('register', ['account_type' => 'sponsor'])
+                ->with('status', 'Email akun Sponsor baru berhasil diverifikasi. Sesi akun yang sedang aktif tetap sama; akun Sponsor baru bisa dipakai setelah masuk menggunakan emailnya.');
+        }
+
+        return redirect()->route('login')->with('status', 'Email akun berhasil diverifikasi. Masuk menggunakan email akun tersebut untuk melanjutkan.');
     }
 
     public function resendVerification(Request $request): RedirectResponse

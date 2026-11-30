@@ -6,7 +6,7 @@ function initializeRichTextEditors() {
 
     const darkMode = document.documentElement.classList.contains('dark');
     window.tinymce.init({
-        selector: 'textarea',
+        selector: 'textarea:not(.plain-textarea)',
         license_key: 'gpl',
         menubar: false,
         plugins: 'lists wordcount',
@@ -32,12 +32,11 @@ if (charts.length) {
     import('apexcharts').then(({ default: ApexCharts }) => {
         charts.forEach((element) => {
             const series = JSON.parse(element.dataset.series || '[]');
-            const language = localStorage.getItem('collab_lang') || 'id';
             const now = new Date();
             const labels = Array.from({ length: 7 }, (_, index) => {
                 const day = new Date(now);
                 day.setDate(now.getDate() - 6 + index);
-                return new Intl.DateTimeFormat(language === 'en' ? 'en-US' : 'id-ID', { weekday: 'short' }).format(day);
+                return new Intl.DateTimeFormat('id-ID', { weekday: 'short' }).format(day);
             });
             new ApexCharts(element, {
                 chart: { type: 'area', height: 250, toolbar: { show: false }, fontFamily: 'Inter, ui-sans-serif, system-ui' },

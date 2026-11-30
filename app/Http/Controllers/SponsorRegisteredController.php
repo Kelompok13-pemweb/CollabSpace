@@ -3,15 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Report;
-use App\Models\SponsorshipApproval;
 use App\Models\SponsorshipOfferVersion;
 use App\Models\SponsorshipRequest;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\SponsorshipNegotiationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -20,6 +19,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class SponsorRegisteredController extends Controller
 {
     private const INVITATION_STATUSES = ['pending', 'negotiating', 'rejected', 'expired'];
+
     private const PARTNERSHIP_STATUSES = ['agreed', 'ongoing', 'completed'];
 
     public function invitations(Request $request): View
@@ -52,22 +52,18 @@ class SponsorRegisteredController extends Controller
         return view('sponsor.registered.invitations.show', compact('sponsorshipRequest', 'currentOffer'));
     }
 
-    public function sendMessage(Request $request, SponsorshipRequest $sponsorshipRequest): RedirectResponse
+    public function sendMessage(Request $request, SponsorshipRequest $sponsorshipRequest, SponsorshipNegotiationService $negotiation): RedirectResponse
     {
         $this->authorizeSponsor($request, $sponsorshipRequest);
         $this->ensureNegotiable($sponsorshipRequest);
         $data = $request->validate(['body' => ['required', 'string', 'max:3000']]);
 
-        $sponsorshipRequest->messages()->create([
-            'user_id' => $request->user()->id,
-            'sender_type' => 'sponsor',
-            'body' => $data['body'],
-        ]);
+        $negotiation->postMessage($sponsorshipRequest, 'sponsor', $data['body'], $request->user(), $request);
 
         return back()->with('status', 'Pesan negosiasi berhasil dikirim.');
     }
 
-    public function counterOffer(Request $request, SponsorshipRequest $sponsorshipRequest, AuditLogService $audit): RedirectResponse
+    public function counterOffer(Request $request, SponsorshipRequest $sponsorshipRequest, SponsorshipNegotiationService $negotiation): RedirectResponse
     {
         $this->authorizeSponsor($request, $sponsorshipRequest);
         $this->ensureNegotiable($sponsorshipRequest);
@@ -76,86 +72,29 @@ class SponsorRegisteredController extends Controller
             'note' => ['required', 'string', 'max:2000'],
         ]);
 
-        $offer = DB::transaction(function () use ($sponsorshipRequest, $request, $data) {
-            $lockedRequest = SponsorshipRequest::query()->lockForUpdate()->findOrFail($sponsorshipRequest->id);
-            $this->ensureNegotiable($lockedRequest);
-            $current = $lockedRequest->offerVersions()->orderByDesc('version')->firstOrFail();
-
-            $offer = $lockedRequest->offerVersions()->create([
-                'version' => $current->version + 1,
-                'proposed_by' => $request->user()->id,
-                'proposer_type' => 'sponsor',
-                'amount' => $data['amount'] ?? $current->amount,
-                'terms' => $current->terms ?? [],
-                'note' => $data['note'],
-            ]);
-
-            $lockedRequest->messages()->create([
-                'user_id' => $request->user()->id,
-                'sender_type' => 'sponsor',
-                'body' => 'Counter-offer versi '.$offer->version.': '.$data['note'],
-            ]);
-            $lockedRequest->update(['status' => 'negotiating']);
-
-            return $offer;
-        });
-
-        $audit->record('sponsorship.counter_offer_created', $offer, [], [
-            'request_id' => $sponsorshipRequest->id,
-            'version' => $offer->version,
-            'amount' => $offer->amount,
-        ], $request);
+        $negotiation->submitCounterOffer($sponsorshipRequest, 'sponsor', $data, $request->user(), $request);
 
         return redirect()->route('sponsor.invitations.show', $sponsorshipRequest)->with('status', 'Counter-offer tersimpan sebagai versi baru. Riwayat terms sebelumnya tetap utuh.');
     }
 
-    public function approve(Request $request, SponsorshipRequest $sponsorshipRequest, AuditLogService $audit): RedirectResponse
+    public function approve(Request $request, SponsorshipRequest $sponsorshipRequest, SponsorshipNegotiationService $negotiation): RedirectResponse
     {
         $this->authorizeSponsor($request, $sponsorshipRequest);
         $this->ensureNegotiable($sponsorshipRequest);
         $data = $request->validate(['approver_name' => ['required', 'string', 'max:120'], 'approved' => ['accepted']]);
         $offer = $sponsorshipRequest->offerVersions()->orderByDesc('version')->firstOrFail();
 
-        SponsorshipApproval::firstOrCreate([
-            'offer_version_id' => $offer->id,
-            'approver_type' => 'sponsor',
-        ], [
-            'user_id' => $request->user()->id,
-            'approver_name' => $data['approver_name'],
-            'approver_email' => $request->user()->email,
-            'approved_at' => now(),
-        ]);
-
-        $audit->record('sponsorship.approved_by_sponsor', $offer, [], [
-            'request_id' => $sponsorshipRequest->id,
-            'offer_version' => $offer->version,
-        ], $request);
-
-        $this->markAgreedIfBothApproved($sponsorshipRequest, $offer);
+        $negotiation->approveOffer($sponsorshipRequest, $offer, 'sponsor', $data['approver_name'], $request->user()->email, $request->user(), $request);
 
         return back()->with('status', 'Persetujuan sponsor untuk versi '.$offer->version.' berhasil dicatat.');
     }
 
-    public function reject(Request $request, SponsorshipRequest $sponsorshipRequest, AuditLogService $audit): RedirectResponse
+    public function reject(Request $request, SponsorshipRequest $sponsorshipRequest, SponsorshipNegotiationService $negotiation): RedirectResponse
     {
         $this->authorizeSponsor($request, $sponsorshipRequest);
         $this->ensureNegotiable($sponsorshipRequest);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:1000']]);
-        $oldStatus = $sponsorshipRequest->status;
-
-        DB::transaction(function () use ($sponsorshipRequest, $request, $data) {
-            $sponsorshipRequest->update(['status' => 'rejected']);
-            $sponsorshipRequest->messages()->create([
-                'user_id' => $request->user()->id,
-                'sender_type' => 'sponsor',
-                'body' => 'Undangan ditolak.'.(!empty($data['reason']) ? ' '.$data['reason'] : ''),
-            ]);
-        });
-
-        $audit->record('sponsorship.rejected_by_sponsor', $sponsorshipRequest, ['status' => $oldStatus], [
-            'status' => 'rejected',
-            'reason' => $data['reason'] ?? null,
-        ], $request);
+        $negotiation->rejectRequest($sponsorshipRequest, $data['reason'] ?? '', $request->user(), $request);
 
         return redirect()->route('sponsor.invitations.index', ['tab' => 'history'])->with('status', 'Keputusan menolak undangan berhasil dicatat.');
     }
@@ -251,12 +190,16 @@ class SponsorRegisteredController extends Controller
 
     public static function sponsorRequests(User $user): Builder
     {
-        return SponsorshipRequest::query()->whereRaw('LOWER(sponsor_email) = ?', [mb_strtolower($user->email)]);
+        $user->syncSponsorSponsorshipRequests();
+
+        return SponsorshipRequest::query()->where(function (Builder $query) use ($user) {
+            $query->where('sponsor_user_id', $user->id)->orWhereRaw('LOWER(sponsor_email) = ?', [mb_strtolower($user->email)]);
+        });
     }
 
     private function authorizeSponsor(Request $request, SponsorshipRequest $sponsorshipRequest): void
     {
-        abort_unless(mb_strtolower($sponsorshipRequest->sponsor_email) === mb_strtolower($request->user()->email), 403);
+        abort_unless((int) $sponsorshipRequest->sponsor_user_id === (int) $request->user()->id || mb_strtolower($sponsorshipRequest->sponsor_email) === mb_strtolower($request->user()->email), 403);
     }
 
     private function authorizeReport(Request $request, Report $report): void
@@ -269,23 +212,15 @@ class SponsorRegisteredController extends Controller
 
     private function ensureNegotiable(SponsorshipRequest $sponsorshipRequest): void
     {
-        if (!in_array($sponsorshipRequest->status, ['pending', 'negotiating'], true)) {
+        if (! in_array($sponsorshipRequest->status, ['pending', 'negotiating'], true)) {
             throw ValidationException::withMessages(['request' => 'Undangan ini sudah tidak dapat diubah.']);
-        }
-    }
-
-    private function markAgreedIfBothApproved(SponsorshipRequest $sponsorshipRequest, SponsorshipOfferVersion $offer): void
-    {
-        $approvalTypes = $offer->approvals()->pluck('approver_type')->unique();
-        if ($approvalTypes->contains('ormawa') && $approvalTypes->contains('sponsor')) {
-            $sponsorshipRequest->update(['status' => 'agreed']);
         }
     }
 
     private function serveProposal(SponsorshipRequest $sponsorshipRequest, string $mode): StreamedResponse
     {
         $campaign = $sponsorshipRequest->campaign;
-        abort_if(!$campaign?->proposal_path || !Storage::disk('local')->exists($campaign->proposal_path), 404, 'Proposal tidak tersedia.');
+        abort_if(! $campaign?->proposal_path || ! Storage::disk('local')->exists($campaign->proposal_path), 404, 'Proposal tidak tersedia.');
         $name = $campaign->proposal_original_name ?: 'proposal-'.$campaign->slug.'.pdf';
 
         if ($mode === 'download') {

@@ -1,14 +1,10 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Profil Ormawa - CollabSpace</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="bg-slate-100 min-h-screen py-10">
+@extends('layouts.app')
 
-    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-md p-8">
+@section('title', 'Profil Organisasi')
+
+@section('content')
+    <main class="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+    <div class="surface-card">
         <h1 class="text-2xl font-bold text-slate-800 mb-2">
             Profil Organisasi Mahasiswa
         </h1>
@@ -17,70 +13,87 @@
             Lengkapi informasi organisasi mahasiswa kamu.
         </p>
 
+        {{-- Ringkasan status tinjauan dan catatan dari admin. --}}
+        @php($verification = $profile?->verification)
+        @php($verificationStatus = $verification?->status ?? 'incomplete')
+        <div class="mb-6 rounded-xl border p-4 {{ $verificationStatus === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : ($verificationStatus === 'revision_requested' || $verificationStatus === 'rejected' ? 'border-rose-200 bg-rose-50 text-rose-800' : 'border-amber-200 bg-amber-50 text-amber-800') }}">
+            <p class="font-semibold">
+                @if ($verificationStatus === 'approved') Disetujui
+                @elseif ($verificationStatus === 'revision_requested') Perlu Revisi
+                @elseif ($verificationStatus === 'rejected') Ditolak
+                @elseif ($verificationStatus === 'pending') Menunggu Verifikasi Admin
+                @else Profil Belum Lengkap
+                @endif
+            </p>
+            <p class="mt-1 text-sm">{{ $verification?->verification_notes ?: 'Simpan profil untuk mengirim atau memperbarui data dalam antrean verifikasi admin.' }}</p>
+        </div>
+
         @if (session('success'))
-            <div class="bg-green-100 text-green-700 p-3 rounded-lg mb-4">
+            <div role="status" class="bg-green-100 text-green-700 p-3 rounded-lg mb-4">
                 {{ session('success') }}
             </div>
+        @endif
+        @if ($errors->any())
+            <div role="alert" class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700">{{ $errors->first() }}</div>
         @endif
 
         <form action="{{ route('ormawa.profile.store') }}" method="POST">
             @csrf
 
             <div class="mb-4">
-                <label class="block mb-2 font-medium">Nama Legal Organisasi</label>
+                <label class="field-label">Nama Legal Organisasi</label>
                 <input type="text" name="legal_name"
                     value="{{ old('legal_name', $profile->legal_name ?? '') }}"
-                    class="w-full border rounded-lg p-3" required>
+                    class="field-input" required>
                 @error('legal_name')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
             <div class="mb-4">
-                <label class="block mb-2 font-medium">Jenis Organisasi</label>
+                <label class="field-label">Jenis Organisasi</label>
                 <input type="text" name="organization_type"
                     value="{{ old('organization_type', $profile->organization_type ?? '') }}"
-                    class="w-full border rounded-lg p-3" required>
+                    class="field-input" required>
                 @error('organization_type')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
             <div class="mb-4">
-                <label class="block mb-2 font-medium">Unit Kampus</label>
+                <label class="field-label">Unit Kampus</label>
                 <input type="text" name="campus_unit"
                     value="{{ old('campus_unit', $profile->campus_unit ?? '') }}"
-                    class="w-full border rounded-lg p-3" required>
+                    class="field-input" required>
                 @error('campus_unit')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
             <div class="mb-4">
-                <label class="block mb-2 font-medium">Kontak</label>
+                <label class="field-label">Kontak</label>
                 <input type="text" name="contact"
                     value="{{ old('contact', $profile->contact ?? '') }}"
-                    class="w-full border rounded-lg p-3" required>
+                    class="field-input" required>
                 @error('contact')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
             <div class="mb-6">
-                <label class="block mb-2 font-medium">Data Pendukung</label>
+                <label class="field-label">Data Pendukung</label>
                 <textarea name="supporting_data" rows="4"
-                    class="w-full border rounded-lg p-3">{{ old('supporting_data', $profile->supporting_data ?? '') }}</textarea>
+                    class="field-input min-h-28">{{ old('supporting_data', $profile->supporting_data ?? '') }}</textarea>
                 @error('supporting_data')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                 @enderror
             </div>
 
             <button type="submit"
-                class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg">
+                class="primary-button">
                 Simpan Profil
             </button>
         </form>
     </div>
-
-</body>
-</html>
+    </main>
+@endsection

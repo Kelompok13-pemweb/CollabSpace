@@ -11,6 +11,15 @@ class Event extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Event $event) {
+            if ($event->campaigns()->whereHas('sponsorshipRequests')->exists()) {
+                throw new \LogicException('Event dengan riwayat sponsorship tidak dapat dihapus.');
+            }
+        });
+    }
+
     protected $fillable = [
         'user_id',
         'title',

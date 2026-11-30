@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AuditLog;
 use App\Models\Report;
 use App\Services\AuditLogService;
 use Illuminate\Http\Request;

@@ -42,7 +42,7 @@
                     <th class="px-4 py-3">Status</th>
                     <th class="px-4 py-3">Proposal PDF</th>
                     <th class="px-4 py-3">Item / Benefit</th>
-                    <th class="px-4 py-3 text-right">Aksi</th>
+                    <th class="px-4 py-3 text-center">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
@@ -51,6 +51,8 @@
                         $badgeClass = match($campaign->status) {
                             'draft' => 'bg-slate-100 text-slate-700',
                             'pending_review' => 'bg-amber-100 text-amber-800',
+                            'revision_requested' => 'bg-orange-100 text-orange-800',
+                            'rejected' => 'bg-rose-100 text-rose-800',
                             'published' => 'bg-emerald-100 text-emerald-800',
                             'archived' => 'bg-rose-100 text-rose-800',
                             default => 'bg-slate-100 text-slate-700',
@@ -65,15 +67,20 @@
                             <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $badgeClass }}">
                                 {{ \App\Models\Campaign::STATUSES[$campaign->status] ?? $campaign->status }}
                             </span>
+                            @if ($campaign->status === \App\Models\Campaign::STATUS_PENDING_REVIEW)
+                                <p class="mt-1 max-w-48 text-xs text-amber-700">Menunggu keputusan admin.</p>
+                            @elseif (in_array($campaign->status, [\App\Models\Campaign::STATUS_REVISION_REQUESTED, \App\Models\Campaign::STATUS_REJECTED], true) && $campaign->review_notes)
+                                <p class="mt-1 max-w-48 text-xs text-rose-700">{{ $campaign->review_notes }}</p>
+                            @endif
                         </td>
                         <td class="px-4 py-3">
                             @if ($campaign->proposal_path)
                                 <div class="flex flex-wrap gap-2 text-xs">
                                     <a href="{{ route('ormawa.campaigns.proposal', [$campaign, 'view']) }}" target="_blank" class="font-medium text-indigo-600 hover:underline">
-                                        Pratinjau PDF
+                                        <span class="inline-flex items-center gap-1"><x-ui-icon name="preview" class="h-3.5 w-3.5" />Pratinjau PDF</span>
                                     </a>
                                     <a href="{{ route('ormawa.campaigns.proposal', [$campaign, 'download']) }}" class="font-medium text-slate-600 hover:underline">
-                                        Unduh
+                                        <span class="inline-flex items-center gap-1"><x-ui-icon name="download" class="h-3.5 w-3.5" />Unduh</span>
                                     </a>
                                 </div>
                             @else
@@ -83,53 +90,33 @@
                         <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
                             {{ $campaign->sponsorship_items_count }} kebutuhan · {{ $campaign->benefits_count }} benefit
                         </td>
-                        <td class="px-4 py-3 text-right">
-                            <div class="flex flex-wrap justify-end gap-1.5">
-                                <a href="{{ route('ormawa.campaigns.show', $campaign) }}" class="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                                    Kelola
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex flex-wrap justify-center gap-1.5">
+                                <a href="{{ route('ormawa.campaigns.show', $campaign) }}" aria-label="Kelola campaign" title="Kelola" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50">
+                                    <x-ui-icon name="manage" class="h-4 w-4" />
                                 </a>
-                                <a href="{{ route('campaigns.public.show', $campaign->slug) }}" target="_blank" class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100">
-                                    Pratinjau
+                                <a href="{{ route('campaigns.public.show', $campaign->slug) }}" target="_blank" aria-label="Pratinjau campaign" title="Pratinjau" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                                    <x-ui-icon name="preview" class="h-4 w-4" />
                                 </a>
 
                                 @if ($campaign->canBeEdited())
-                                    <a href="{{ route('ormawa.campaigns.edit', $campaign) }}" class="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                                        Edit
+                                    <a href="{{ route('ormawa.campaigns.edit', $campaign) }}" aria-label="Edit campaign" title="Edit" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50">
+                                        <x-ui-icon name="edit" class="h-4 w-4" />
                                     </a>
                                 @endif
 
-                                @if ($campaign->status === 'draft')
+                                @if (in_array($campaign->status, [\App\Models\Campaign::STATUS_DRAFT, \App\Models\Campaign::STATUS_REVISION_REQUESTED, \App\Models\Campaign::STATUS_REJECTED], true))
                                     <form action="{{ route('ormawa.campaigns.submit-review', $campaign) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="rounded-md bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-600">
-                                            Ajukan Review
+                                        <button type="submit" aria-label="Ajukan review" title="Ajukan review" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-amber-500 text-white hover:bg-amber-600">
+                                            <x-ui-icon name="submit" class="h-4 w-4" />
                                         </button>
                                     </form>
-                                    <form action="{{ route('ormawa.campaigns.destroy', $campaign) }}" method="POST" class="inline" onsubmit="return confirm('Hapus draft campaign ini secara permanen?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="rounded-md bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100">
-                                            Hapus Draft
-                                        </button>
-                                    </form>
-                                @endif
-
-                                @if (in_array($campaign->status, ['draft', 'pending_review'], true))
-                                    <form action="{{ route('ormawa.campaigns.publish', $campaign) }}" method="POST" class="inline">
-                                        @csrf
-                                        <button type="submit" class="rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700">
-                                            Terbitkan
-                                        </button>
-                                    </form>
+                                    <x-delete-modal :action="route('ormawa.campaigns.destroy', $campaign)" title="Hapus draft campaign ini secara permanen?" button-label="Hapus Draft" icon="trash" tooltip="Hapus draft" :icon-only="true" aria-label="Hapus draft" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100" />
                                 @endif
 
                                 @if ($campaign->status !== 'archived')
-                                    <form action="{{ route('ormawa.campaigns.archive', $campaign) }}" method="POST" class="inline" onsubmit="return confirm('Arsipkan campaign ini?')">
-                                        @csrf
-                                        <button type="submit" class="rounded-md bg-slate-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800">
-                                            Arsipkan
-                                        </button>
-                                    </form>
+                                    <x-delete-modal :action="route('ormawa.campaigns.archive', $campaign)" method="POST" title="Arsipkan campaign ini?" button-label="Arsipkan" icon="archive" tooltip="Arsipkan" :icon-only="true" aria-label="Arsipkan campaign" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-slate-700 text-white hover:bg-slate-800" />
                                 @endif
                             </div>
                         </td>

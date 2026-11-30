@@ -25,7 +25,7 @@
                     <th class="px-4 py-3">Lokasi & Penyelenggara</th>
                     <th class="px-4 py-3">Status Event</th>
                     <th class="px-4 py-3">Campaign</th>
-                    <th class="px-4 py-3 text-right">Aksi</th>
+                    <th class="px-4 py-3 text-center">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
@@ -34,7 +34,7 @@
                         <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">
                             <div>{{ $event->title }}</div>
                             @if ($event->description)
-                                <div class="line-clamp-1 text-xs font-normal text-slate-500">{{ $event->description }}</div>
+                                <div class="line-clamp-1 text-xs font-normal text-slate-500">{{ \App\Support\RichText::plainText($event->description) }}</div>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
@@ -52,17 +52,13 @@
                         <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
                             {{ $event->campaigns_count }} campaign
                         </td>
-                        <td class="px-4 py-3 text-right space-x-2">
-                            <a href="{{ route('ormawa.events.edit', $event) }}" class="inline-block rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                                Edit
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex justify-center gap-2">
+                            <a href="{{ route('ormawa.events.edit', $event) }}" aria-label="Edit event" title="Edit event" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
+                                <x-ui-icon name="edit" class="h-4 w-4" />
                             </a>
-                            <form action="{{ route('ormawa.events.destroy', $event) }}" method="POST" class="inline" onsubmit="return confirm('Hapus event ini?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="rounded-md bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100">
-                                    Hapus
-                                </button>
-                            </form>
+                            <x-delete-modal :action="route('ormawa.events.destroy', $event)" title="Hapus event ini?" button-label="Hapus event" icon="trash" tooltip="Hapus event" :icon-only="true" aria-label="Hapus event" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" />
+                            </div>
                         </td>
                     </tr>
                 @empty

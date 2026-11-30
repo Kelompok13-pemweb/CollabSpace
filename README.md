@@ -43,3 +43,28 @@ Daftar akun publik saat ini membuat akun Ormawa berstatus `pending` dan mengirim
 Setelah konfigurasi database, jalankan `php artisan migrate --seed`. Atur `MAIL_MAILER` dan kredensial SMTP di `.env` untuk mengirim undangan sponsor. Saat pengembangan, mailer `log` menulis isi email dan tautan guest ke `storage/logs/laravel.log`. Magic link disimpan sebagai hash, terbatas pada satu request, dan berlaku maksimal tujuh hari atau sampai batas respons.
 
 Ekspor dan impor dashboard adalah contoh fondasi. Impor hanya membaca file sebagai pratinjau dan tidak mengubah data modul.
+# Mail configuration
+
+For local development, set `MAIL_MAILER=log` and `QUEUE_CONNECTION=sync` in
+`.env`. Messages are written to `storage/logs/laravel.log`, and notifications
+are delivered synchronously without a queue worker.
+
+For real Gmail delivery, enable 2-Step Verification on the sending Google
+account and create a Google App Password. Configure the credentials only in
+`.env` (never commit them):
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your-account@gmail.com
+MAIL_PASSWORD=your-16-character-app-password
+MAIL_SCHEME=smtp
+MAIL_FROM_ADDRESS=your-account@gmail.com
+MAIL_FROM_NAME="CollabSpace"
+QUEUE_CONNECTION=sync
+```
+
+After changing mail settings, run `php artisan config:clear`. For production,
+use a managed queue worker and keep the Gmail App Password in the deployment
+secret store.

@@ -1,22 +1,38 @@
-<div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end" data-animate>
+<div class="mb-6" data-animate>
     <div>
         <div class="inline-flex items-center gap-2 rounded-full bg-[#6C63FF]/10 px-3 py-1.5 text-xs font-semibold text-[#6C63FF] dark:text-[#A5A0FF]">
-            {{ $roleLabel }} workspace
+            Ruang kerja {{ $roleLabel }}
         </div>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800 dark:text-white sm:text-3xl" data-i18n="{{ $headingKey }}">{{ $heading }}</h1>
-        <p class="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400" data-i18n="{{ $descriptionKey }}">{{ $description }}</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-        <a class="secondary-button" href="{{ route('dashboard.export.pdf') }}">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span data-i18n="export_pdf">Export summary PDF</span>
-        </a>
-        <a class="secondary-button" href="{{ route('dashboard.export.excel') }}">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span data-i18n="export_excel">Export summary Excel</span>
-        </a>
+        <h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-800 dark:text-white sm:text-3xl">{{ $heading }}</h1>
+        <p class="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">{{ $description }}</p>
     </div>
 </div>
+
+{{-- Status verifikasi membantu Ormawa mengetahui langkah berikutnya. --}}
+@if (($roleLabel ?? null) === 'Ormawa')
+    @php
+        $verificationStatus = $organizationVerification?->status ?? 'incomplete';
+    @endphp
+    <section class="mb-5 rounded-2xl border p-4 {{ $verificationStatus === 'approved' ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30' : 'border-amber-200 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30' }}">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="font-semibold text-slate-800 dark:text-white">
+                    Status verifikasi:
+                    @if ($verificationStatus === 'approved') Disetujui
+                    @elseif ($verificationStatus === 'revision_requested') Perlu revisi
+                    @elseif ($verificationStatus === 'pending') Menunggu Verifikasi Admin
+                    @elseif ($verificationStatus === 'rejected') Ditolak
+                    @else Profil belum lengkap
+                    @endif
+                </p>
+                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ $organizationVerification?->verification_notes ?: 'Lengkapi profil organisasi agar admin dapat meninjau pengajuan.' }}</p>
+            </div>
+            @if ($verificationStatus !== 'approved')
+                <button class="secondary-button" type="button" onclick="openProfileModal()">Lengkapi data</button>
+            @endif
+        </div>
+    </section>
+@endif
 
 <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-animate>
     @php
@@ -30,11 +46,11 @@
     @foreach ($stats as $stat)
         <article class="surface-card">
             <div class="flex items-start justify-between">
-                <p class="text-sm font-medium text-slate-500 dark:text-slate-400" data-i18n="{{ $stat['key'] ?? '' }}">{{ $stat['label'] }}</p>
+                <p class="text-sm font-medium text-slate-500 dark:text-slate-400">{{ $stat['label'] }}</p>
                 <span class="flex h-9 w-9 items-center justify-center rounded-xl {{ $colors[$loop->index]['bg'] }} {{ $colors[$loop->index]['text'] }}">{!! $colors[$loop->index]['icon'] !!}</span>
             </div>
             <p class="mt-3 text-3xl font-bold tracking-tight text-slate-800 dark:text-white">{{ $stat['value'] }}</p>
-            <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400" data-i18n="{{ ($stat['key'] ?? '').'_trend' }}">{{ $stat['trend'] }}</p>
+            <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{{ $stat['trend'] }}</p>
         </article>
     @endforeach
 </section>
@@ -44,17 +60,17 @@
     <div class="surface-card">
         <div class="flex items-start justify-between">
             <div>
-                <h2 class="font-bold text-slate-800 dark:text-white" data-i18n="account_status">Status akun</h2>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="account_access_summary">Status akses workspace kamu</p>
+                <h2 class="font-bold text-slate-800 dark:text-white">Status akun</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Status akses workspace kamu</p>
             </div>
             <x-status-badge :status="auth()->user()->account_status" />
         </div>
         <div class="mt-5 rounded-xl bg-[#FAFBFF] dark:bg-[#1E293B] p-4">
-            <p class="text-sm font-semibold text-slate-800 dark:text-white"><x-ui-icon name="check" class="mr-1 inline h-4 w-4 text-emerald-600" /><span data-i18n="{{ $accountStatus === 'active' ? 'account_active_text' : 'account_restricted_text' }}">{{ $accountStatus === 'active' ? 'Akun dapat menggunakan fitur sesuai peran dan izin yang diberikan.' : 'Beberapa fitur mungkin belum tersedia sampai status akun berubah.' }}</span></p>
+            <p class="text-sm font-semibold text-slate-800 dark:text-white"><x-ui-icon name="check" class="mr-1 inline h-4 w-4 text-emerald-600" /><span>{{ $accountStatus === 'active' ? 'Akun dapat menggunakan fitur sesuai peran dan izin yang diberikan.' : 'Beberapa fitur mungkin belum tersedia sampai status akun berubah.' }}</span></p>
         </div>
         <div class="mt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800 pt-3.5 text-sm">
-            <span class="text-slate-500 dark:text-slate-400" data-i18n="email_verification">Verifikasi email</span>
-            <span class="font-medium {{ $emailVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}" data-i18n="{{ $emailVerified ? 'email_verified' : 'email_not_verified' }}">{{ $emailVerified ? 'Terverifikasi' : 'Belum diverifikasi' }}</span>
+            <span class="text-slate-500 dark:text-slate-400">Verifikasi email</span>
+            <span class="font-medium {{ $emailVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' }}">{{ $emailVerified ? 'Terverifikasi' : 'Belum diverifikasi' }}</span>
         </div>
     </div>
 </section>
@@ -63,8 +79,8 @@
     <div class="surface-card">
         <div class="mb-4 flex items-center justify-between">
             <div>
-                <h2 class="font-bold text-slate-800 dark:text-white" data-i18n="recent_activity">Aktivitas terbaru</h2>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-i18n="workspace_updates">Pembaruan di workspace kamu</p>
+                <h2 class="font-bold text-slate-800 dark:text-white">Aktivitas terbaru</h2>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Pembaruan di workspace kamu</p>
             </div>
         </div>
         @forelse($recentActivity as $activity)

@@ -14,11 +14,13 @@ class RichText
 
     public static function sanitize(?string $html): string
     {
-        if (!$html) return '';
+        if (! $html) {
+            return '';
+        }
 
         // Accept content saved by older forms that escaped editor markup.
         // The decoded value still passes through the strict allow-list below.
-        $html = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $html = self::decodeEntities($html);
 
         $previous = libxml_use_internal_errors(true);
         $document = new DOMDocument('1.0', 'UTF-8');
@@ -27,7 +29,9 @@ class RichText
         libxml_use_internal_errors($previous);
 
         $root = $document->getElementById('rich-text-root');
-        if (!$root) return '';
+        if (! $root) {
+            return '';
+        }
 
         $output = '';
         foreach ($root->childNodes as $child) {
@@ -44,7 +48,20 @@ class RichText
 
     public static function plainText(?string $html): string
     {
-        return html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim(strip_tags(self::decodeEntities((string) $html)));
+    }
+
+    private static function decodeEntities(string $value): string
+    {
+        for ($i = 0; $i < 3; $i++) {
+            $decoded = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if ($decoded === $value) {
+                break;
+            }
+            $value = $decoded;
+        }
+
+        return $value;
     }
 
     private static function renderNode(DOMNode $node): string
@@ -54,15 +71,21 @@ class RichText
         }
 
         $tag = strtolower($node->nodeName);
-        if (in_array($tag, self::DROP_CONTENT_TAGS, true)) return '';
+        if (in_array($tag, self::DROP_CONTENT_TAGS, true)) {
+            return '';
+        }
 
         $children = '';
         foreach ($node->childNodes ?? [] as $child) {
             $children .= self::renderNode($child);
         }
 
-        if (!in_array($tag, self::ALLOWED_TAGS, true)) return $children;
-        if ($tag === 'br') return '<br>';
+        if (! in_array($tag, self::ALLOWED_TAGS, true)) {
+            return $children;
+        }
+        if ($tag === 'br') {
+            return '<br>';
+        }
 
         return '<'.$tag.'>'.$children.'</'.$tag.'>';
     }

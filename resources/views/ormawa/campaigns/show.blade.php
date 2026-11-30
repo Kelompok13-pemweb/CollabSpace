@@ -10,7 +10,8 @@
             <p class="text-sm text-slate-500">Status: <strong>{{ \App\Models\Campaign::STATUSES[$campaign->status] ?? $campaign->status }}</strong> · Event: {{ $campaign->event?->title }}</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ route('campaigns.public.show', $campaign->slug) }}" target="_blank" class="rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700">
+            <a href="{{ route('campaigns.public.show', $campaign->slug) }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700">
+                <x-ui-icon name="preview" class="h-4 w-4" />
                 Pratinjau Halaman
             </a>
             <a href="{{ route('ormawa.campaigns.index') }}" class="rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white">
@@ -30,10 +31,12 @@
                     <div class="text-xs text-slate-500">Ukuran: {{ number_format(($campaign->proposal_size ?? 0) / 1024, 1) }} KB</div>
                 </div>
                 <div class="flex gap-2">
-                    <a href="{{ route('ormawa.campaigns.proposal', [$campaign, 'view']) }}" target="_blank" class="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                    <a href="{{ route('ormawa.campaigns.proposal', [$campaign, 'view']) }}" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+                        <x-ui-icon name="preview" class="h-4 w-4" />
                         Pratinjau di Browser
                     </a>
-                    <a href="{{ route('ormawa.campaigns.proposal', [$campaign, 'download']) }}" class="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-white">
+                    <a href="{{ route('ormawa.campaigns.proposal', [$campaign, 'download']) }}" class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-white">
+                        <x-ui-icon name="download" class="h-4 w-4" />
                         Unduh PDF
                     </a>
                 </div>
@@ -71,7 +74,7 @@
                         @endif
                         <div class="mt-1 font-medium">{{ $benefit->title }}</div>
                         @if ($benefit->description)
-                            <div class="text-xs text-slate-500">{{ $benefit->description }}</div>
+                            <div class="text-xs text-slate-500"><x-rich-text :content="$benefit->description" /></div>
                         @endif
                     </li>
                 @empty

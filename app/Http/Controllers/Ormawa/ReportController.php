@@ -3,20 +3,21 @@
 namespace App\Http\Controllers\Ormawa;
 
 use App\Http\Controllers\Controller;
-use App\Models\AuditLog;
 use App\Models\Campaign;
 use App\Models\Report;
 use App\Models\SponsorshipRequest;
 use App\Models\User;
 use App\Notifications\ReportAvailableNotification;
+use App\Rules\MaxPlainTextLength;
 use App\Services\AuditLogService;
-use App\Support\RichText;
+use App\Services\SponsorMagicLinkService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
@@ -55,7 +56,7 @@ class ReportController extends Controller
         return view('ormawa.reports.create', compact('campaigns', 'sponsorshipRequests'));
     }
 
-    public function store(Request $request, AuditLogService $audit): RedirectResponse
+    public function store(Request $request, AuditLogService $audit, SponsorMagicLinkService $magicLinks): RedirectResponse
     {
         $validated = $request->validate([
             'campaign_id' => ['required', 'integer', Rule::exists('campaigns', 'id')->where('user_id', $request->user()->id)],
@@ -69,7 +70,7 @@ class ReportController extends Controller
             'type' => ['required', Rule::in([Report::TYPE_LPJ, Report::TYPE_POP])],
             'category' => ['required', 'string', 'max:100'],
             'title' => ['required', 'string', 'max:160'],
-            'description' => ['nullable', 'string', 'max:15000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 5000) $fail('Deskripsi laporan maksimal 5.000 karakter.'); }],
+            'description' => ['nullable', 'string', 'max:15000', new MaxPlainTextLength(5000, 'Deskripsi laporan')],
             'file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:10240'],
         ], [
             'campaign_id.exists' => 'Campaign tidak ditemukan atau bukan milik akun kamu.',
@@ -108,9 +109,24 @@ class ReportController extends Controller
             'file_path' => $report->file_path,
         ], $request);
 
-        $admins = User::role('super_admin')->get();
+        $admins = Role::query()->where('name', 'super_admin')->where('guard_name', 'web')->exists()
+            ? User::role('super_admin')->get()
+            : collect();
         if ($admins->isNotEmpty()) {
             Notification::send($admins, new ReportAvailableNotification($report->load(['campaign', 'uploader'])));
+        }
+
+        if ($report->sponsorship_request_id) {
+            $sponsorshipRequest = SponsorshipRequest::with('sponsorUser')->find($report->sponsorship_request_id);
+            if ($sponsorshipRequest) {
+                $notification = new ReportAvailableNotification(
+                    $report->load(['campaign', 'uploader']),
+                    $magicLinks->urlFor($sponsorshipRequest),
+                );
+                $sponsorshipRequest->sponsorUser
+                    ? $sponsorshipRequest->sponsorUser->notify($notification)
+                    : Notification::route('mail', $sponsorshipRequest->sponsor_email)->notify($notification);
+            }
         }
 
         return redirect()->route('ormawa.reports.index')->with('success', 'Dokumen laporan berhasil diunggah.');

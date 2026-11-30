@@ -13,7 +13,7 @@ class OrganizationVerificationController extends Controller
     {
         $profile = OrganizationProfile::where('user_id', auth()->id())->first();
 
-        if (!$profile) {
+        if (! $profile) {
             return redirect()->route('ormawa.profile')
                 ->with('error', 'Lengkapi profil organisasi terlebih dahulu.');
         }
@@ -27,7 +27,7 @@ class OrganizationVerificationController extends Controller
     {
         $profile = OrganizationProfile::where('user_id', auth()->id())->first();
 
-        if (!$profile) {
+        if (! $profile) {
             return redirect()->route('ormawa.profile')
                 ->with('error', 'Lengkapi profil organisasi terlebih dahulu.');
         }

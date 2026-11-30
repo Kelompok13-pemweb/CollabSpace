@@ -3,11 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Rules\MaxPlainTextLength;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
-use App\Support\RichText;
 
 class EventController extends Controller
 {
@@ -31,11 +31,11 @@ class EventController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:30000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 10000) $fail('Deskripsi event maksimal 10.000 karakter.'); }],
+            'description' => ['nullable', 'string', 'max:30000', new MaxPlainTextLength(10000, 'Deskripsi event')],
             'event_date' => ['required', 'date'],
             'location' => ['required', 'string', 'max:255'],
             'organizer' => ['required', 'string', 'max:255'],
-            'event_info' => ['nullable', 'string', 'max:30000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 10000) $fail('Informasi event maksimal 10.000 karakter.'); }],
+            'event_info' => ['nullable', 'string', 'max:30000', new MaxPlainTextLength(10000, 'Informasi event')],
             'status' => ['required', 'in:upcoming,ongoing,finished,cancelled'],
         ]);
 
@@ -62,11 +62,11 @@ class EventController extends Controller
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string', 'max:30000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 10000) $fail('Deskripsi event maksimal 10.000 karakter.'); }],
+            'description' => ['nullable', 'string', 'max:30000', new MaxPlainTextLength(10000, 'Deskripsi event')],
             'event_date' => ['required', 'date'],
             'location' => ['required', 'string', 'max:255'],
             'organizer' => ['required', 'string', 'max:255'],
-            'event_info' => ['nullable', 'string', 'max:30000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 10000) $fail('Informasi event maksimal 10.000 karakter.'); }],
+            'event_info' => ['nullable', 'string', 'max:30000', new MaxPlainTextLength(10000, 'Informasi event')],
             'status' => ['required', 'in:upcoming,ongoing,finished,cancelled'],
         ]);
 
@@ -80,6 +80,10 @@ class EventController extends Controller
     public function destroy(Event $event): RedirectResponse
     {
         $this->authorizeOwner($event);
+
+        if ($event->campaigns()->whereHas('sponsorshipRequests')->exists()) {
+            return back()->with('error', 'Event tidak dapat dihapus karena memiliki riwayat sponsorship.');
+        }
 
         $event->delete();
 

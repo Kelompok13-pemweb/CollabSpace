@@ -3,86 +3,139 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\OrganizationProfile;
 use App\Models\OrganizationVerification;
-use App\Support\RichText;
+use App\Models\User;
+use App\Notifications\OrganizationVerificationUpdatedNotification;
+use App\Rules\MaxPlainTextLength;
+use App\Services\AuditLogService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class OrganizationVerificationController extends Controller
 {
-    public function index()
+    // ====================== Daftar akun Ormawa untuk ditinjau ======================
+    public function index(Request $request)
     {
-        $verifications = OrganizationVerification::with('organizationProfile')
+        // Mulai dari seluruh akun Ormawa agar profil yang belum dibuat tetap terlihat.
+        $organizations = User::role('ormawa')
+            ->with('organizationProfile.verification')
+            ->when($request->filled('search'), function ($query) use ($request) {
+                // Cari berdasarkan identitas akun maupun data profil organisasi.
+                $term = trim($request->string('search')->toString());
+                $query->where(function ($search) use ($term) {
+                    $search->where('name', 'like', "%{$term}%")
+                        ->orWhere('email', 'like', "%{$term}%")
+                        ->orWhereHas('organizationProfile', function ($profile) use ($term) {
+                            $profile->where('legal_name', 'like', "%{$term}%")
+                                ->orWhere('campus_unit', 'like', "%{$term}%");
+                        });
+                });
+            })
+            ->when($request->filled('status'), function ($query) use ($request) {
+                // Status incomplete mewakili akun yang belum mempunyai profil.
+                if ($request->input('status') === 'incomplete') {
+                    $query->whereDoesntHave('organizationProfile.verification');
+                } else {
+                    $query->whereHas('organizationProfile.verification', fn ($verification) => $verification->where('status', $request->input('status'))
+                    );
+                }
+            })
             ->latest()
-            ->get();
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('admin.verification.index', compact('verifications'));
+        return view('admin.verification.index', compact('organizations'));
     }
 
-    public function approve($id)
+    // ====================== Setujui profil organisasi ======================
+    public function approve(int $id, AuditLogService $auditLogs)
     {
-        $verification = OrganizationVerification::findOrFail($id);
+        // Pastikan aksi hanya berlaku untuk akun yang memang berperan sebagai Ormawa.
+        $user = User::role('ormawa')->with('organizationProfile.verification')->findOrFail($id);
 
-        $verification->update([
-            'status' => 'approved',
-            'verification_notes' => null,
-            'verified_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
+        // Buat profil minimum bila admin menyetujui akun sebelum profilnya diisi.
+        $verification = DB::transaction(function () use ($user, $auditLogs) {
+            $profile = OrganizationProfile::firstOrCreate(
+                ['user_id' => $user->id],
+                ['legal_name' => $user->name, 'organization_type' => 'Belum diisi', 'campus_unit' => 'Belum diisi', 'contact' => $user->email]
+            );
+            $verification = OrganizationVerification::updateOrCreate(
+                ['organization_profile_id' => $profile->id],
+                ['status' => OrganizationVerification::STATUS_APPROVED, 'verification_notes' => null, 'verified_by' => auth()->id(), 'reviewed_at' => now()]
+            );
 
-        return back()->with('success', 'Organisasi berhasil diverifikasi.');
+            // Akun baru aktif setelah admin menyetujui verifikasi.
+            $user->update(['account_status' => User::ACCOUNT_ACTIVE]);
+            $auditLogs->record('organization_verification_approved', $verification, [], ['status' => $verification->status]);
+
+            return $verification;
+        });
+
+        // Beri tahu pemilik akun setelah perubahan tersimpan.
+        $user->notify(new OrganizationVerificationUpdatedNotification($verification));
+
+        return back()->with('success', 'Organisasi berhasil diverifikasi dan akunnya diaktifkan.');
     }
 
-    public function reject(Request $request, $id)
+    // ====================== Tolak pengajuan verifikasi ======================
+    public function reject(Request $request, int $id, AuditLogService $auditLogs)
     {
-        $request->validate([
-            'verification_notes' => ['required', 'string', 'max:4000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 1000) $fail('Catatan verifikasi maksimal 1.000 karakter.'); }],
-        ]);
-
-        $verification = OrganizationVerification::findOrFail($id);
-
-        $verification->update([
-            'status' => 'rejected',
-            'verification_notes' => $request->verification_notes,
-            'verified_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
-
-        return back()->with('success', 'Pengajuan berhasil ditolak.');
+        return $this->review($request, $id, OrganizationVerification::STATUS_REJECTED, $auditLogs);
     }
 
-    public function requestRevision(Request $request, $id)
+    // ====================== Minta Ormawa memperbaiki profil ======================
+    public function requestRevision(Request $request, int $id, AuditLogService $auditLogs)
     {
-        $request->validate([
-            'verification_notes' => ['required', 'string', 'max:4000', function ($attribute, $value, $fail) { if (RichText::plainLength($value) > 1000) $fail('Catatan verifikasi maksimal 1.000 karakter.'); }],
-        ]);
-
-        $verification = OrganizationVerification::findOrFail($id);
-
-        $verification->update([
-            'status' => 'revision_requested',
-            'verification_notes' => $request->verification_notes,
-            'verified_by' => auth()->id(),
-            'reviewed_at' => now(),
-        ]);
-
-        return back()->with('success', 'Permintaan revisi berhasil dikirim.');
+        return $this->review($request, $id, OrganizationVerification::STATUS_REVISION_REQUESTED, $auditLogs);
     }
 
-    public function downloadDocument($id)
+    // ====================== Simpan hasil tinjauan admin ======================
+    private function review(Request $request, int $id, string $status, AuditLogService $auditLogs)
     {
-    $verification = OrganizationVerification::findOrFail($id);
+        // Alasan wajib agar Ormawa tahu bagian yang perlu diperbaiki.
+        $validated = $request->validate([
+            'verification_notes' => ['required', 'string', 'max:4000', new MaxPlainTextLength(1000, 'Catatan verifikasi')],
+        ], ['verification_notes.required' => 'Catatan atau alasan wajib diisi.']);
 
-    if (!$verification->document_path) {
-        abort(404, 'Dokumen tidak ditemukan.');
+        // Ambil akun target beserta relasi yang mungkin belum tersedia.
+        $user = User::role('ormawa')->with('organizationProfile.verification')->findOrFail($id);
+
+        // Pastikan relasi profil dan verifikasi tersedia sebelum status diubah.
+        $verification = DB::transaction(function () use ($user, $status, $validated, $auditLogs) {
+            $profile = OrganizationProfile::firstOrCreate(
+                ['user_id' => $user->id],
+                ['legal_name' => $user->name, 'organization_type' => 'Belum diisi', 'campus_unit' => 'Belum diisi', 'contact' => $user->email]
+            );
+            $verification = OrganizationVerification::updateOrCreate(
+                ['organization_profile_id' => $profile->id],
+                ['status' => $status, 'verification_notes' => $validated['verification_notes'], 'verified_by' => auth()->id(), 'reviewed_at' => now()]
+            );
+            $auditLogs->record('organization_verification_'.$status, $verification, [], ['status' => $status, 'notes' => $validated['verification_notes']]);
+
+            return $verification;
+        });
+
+        // Kirim pemberitahuan setelah transaksi berhasil disimpan.
+        $user->notify(new OrganizationVerificationUpdatedNotification($verification));
+
+        $message = $status === OrganizationVerification::STATUS_REJECTED
+            ? 'Pengajuan berhasil ditolak.'
+            : 'Permintaan revisi berhasil dikirim.';
+
+        return back()->with('success', $message);
     }
 
-    if (!Storage::disk('local')->exists($verification->document_path)) {
-        abort(404, 'File tidak tersedia.');
-    }
+    // ====================== Pratinjau dokumen verifikasi ======================
+    public function downloadDocument(int $id)
+    {
+        // Parameter rute adalah ID akun agar tetap konsisten dengan halaman daftar.
+        $user = User::role('ormawa')->with('organizationProfile.verification')->findOrFail($id);
+        $path = $user->organizationProfile?->verification?->document_path;
 
-    return Storage::disk('local')->download(
-        $verification->document_path
-    );
+        abort_unless($path && Storage::disk('local')->exists($path), 404, 'Dokumen tidak ditemukan.');
+
+        return Storage::disk('local')->response($path);
     }
 }

@@ -6,8 +6,8 @@
 @section('content')
 <div class="max-w-4xl space-y-6">
     <div>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white" data-i18n="campaign_edit_title">Edit Campaign</h1>
-        <p class="text-sm text-slate-500"><span data-i18n="campaign_edit_help">Perbarui detail campaign:</span> {{ $campaign->title }}</p>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white">Edit Campaign</h1>
+        <p class="text-sm text-slate-500"><span>Perbarui detail campaign:</span> {{ $campaign->title }}</p>
     </div>
 
     @include('partials.alerts')
@@ -18,8 +18,8 @@
         @include('ormawa.campaigns._form', ['campaign' => $campaign])
 
         <div class="flex justify-end gap-3">
-            <a href="{{ route('ormawa.campaigns.index') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700" data-i18n="form_cancel">Batal</a>
-            <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700" data-i18n="form_save_changes">Simpan Perubahan</button>
+            <a href="{{ route('ormawa.campaigns.index') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">Batal</a>
+            <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Simpan Perubahan</button>
         </div>
     </form>
 </div>

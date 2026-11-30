@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Report extends Model
 {
     public const TYPE_LPJ = 'lpj';
+
     public const TYPE_POP = 'pop';
 
     protected $fillable = [

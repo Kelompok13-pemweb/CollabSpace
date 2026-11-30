@@ -2,20 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Exports\DashboardSnapshotExport;
-use Barryvdh\DomPDF\Facade\Pdf;
-use App\Models\Report;
-use App\Models\SponsorshipRequest;
 use App\Models\AuditLog;
 use App\Models\Campaign;
-use App\Models\User;
-use App\Models\OrganizationVerification;
 use App\Models\Event;
+use App\Models\OrganizationVerification;
+use App\Models\OrganizationProfile;
+use App\Models\Report;
+use App\Models\SponsorshipRequest;
+use App\Models\User;
+use App\Rules\MaxPlainTextLength;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Maatwebsite\Excel\Facades\Excel;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DashboardController extends Controller
 {
@@ -33,7 +32,7 @@ class DashboardController extends Controller
         $stats = match ($role) {
             'super_admin' => [
                 ['key' => 'stat_users_active', 'label' => 'Pengguna aktif', 'value' => User::where('account_status', User::ACCOUNT_ACTIVE)->count(), 'trend' => 'Akun dengan akses aktif'],
-                ['key' => 'stat_verification_pending', 'label' => 'Menunggu verifikasi', 'value' => OrganizationVerification::whereIn('status', ['submitted', 'pending', 'revision_requested'])->count(), 'trend' => 'Perlu ditinjau admin'],
+                ['key' => 'stat_verification_pending', 'label' => 'Menunggu verifikasi', 'value' => OrganizationVerification::whereIn('status', ['pending', 'revision_requested'])->count(), 'trend' => 'Perlu ditinjau admin'],
                 ['key' => 'stat_campaigns_published', 'label' => 'Campaign aktif', 'value' => Campaign::where('status', Campaign::STATUS_PUBLISHED)->count(), 'trend' => 'Campaign terbit'],
                 ['key' => 'stat_partnerships_active', 'label' => 'Kemitraan berjalan', 'value' => SponsorshipRequest::whereIn('status', ['agreed', 'ongoing'])->count(), 'trend' => 'Disepakati atau berlangsung'],
             ],
@@ -41,7 +40,7 @@ class DashboardController extends Controller
                 ['key' => 'stat_campaigns', 'label' => 'Campaign', 'value' => Campaign::where('user_id', $user->id)->count(), 'trend' => 'Semua status campaign'],
                 ['key' => 'stat_invitations_pending', 'label' => 'Proposal masuk', 'value' => SponsorshipRequest::where('user_id', $user->id)->whereIn('status', ['pending', 'negotiating'])->count(), 'trend' => 'Menunggu respons sponsor'],
                 ['key' => 'stat_partnerships_active', 'label' => 'Kemitraan aktif', 'value' => SponsorshipRequest::where('user_id', $user->id)->whereIn('status', ['agreed', 'ongoing'])->count(), 'trend' => 'Disepakati atau berlangsung'],
-                ['key' => 'stat_support_value', 'label' => 'Nilai dukungan', 'value' => 'Rp'.number_format((int) SponsorshipRequest::where('user_id', $user->id)->whereIn('status', ['agreed', 'ongoing', 'completed'])->with('offerVersions')->get()->sum(fn ($item) => $item->offerVersions->sortByDesc('version')->first()?->amount ?? 0), 0, ',', '.'), 'trend' => 'Nilai terms kemitraan disepakati'],
+                ['key' => 'stat_support_value', 'label' => 'Nilai dukungan', 'value' => 'Rp'.number_format((int) SponsorshipRequest::query()->where('user_id', $user->id)->whereIn('status', ['agreed', 'ongoing', 'completed'])->with('latestOffer')->get()->sum(fn ($item) => $item->latestOffer?->amount ?? 0), 0, ',', '.'), 'trend' => 'Nilai terms kemitraan disepakati'],
             ],
             default => [],
         };
@@ -57,6 +56,9 @@ class DashboardController extends Controller
             'emailVerified' => (bool) $user->email_verified_at,
             'activityLabels' => collect(range(6, 0))->map(fn ($daysAgo) => now()->subDays($daysAgo)->locale('id')->isoFormat('dd'))->all(),
             'dataSummary' => $this->dataSummary($role, $user),
+            'organizationVerification' => $role === 'ormawa'
+                ? $user->organizationProfile()->with('verification')->first()?->verification
+                : null,
         ]);
     }
 
@@ -103,6 +105,7 @@ class DashboardController extends Controller
     {
         $counts = AuditLog::where('user_id', $user->id)->where('created_at', '>=', now()->subDays(6)->startOfDay())
             ->selectRaw('date(created_at) as day, count(*) as total')->groupBy('day')->pluck('total', 'day');
+
         return collect(range(6, 0))->map(fn ($daysAgo) => (int) ($counts[now()->subDays($daysAgo)->toDateString()] ?? 0))->all();
     }
 
@@ -110,7 +113,8 @@ class DashboardController extends Controller
     {
         if ($role === 'super_admin') {
             return [
-                ['key' => 'data_verifications', 'label' => 'Verifikasi organisasi menunggu', 'value' => OrganizationVerification::whereIn('status', ['submitted', 'pending', 'revision_requested'])->count(), 'url' => route('admin.verifications')],
+                ['key' => 'data_verifications', 'label' => 'Verifikasi organisasi menunggu', 'value' => OrganizationVerification::whereIn('status', ['pending', 'revision_requested'])->count(), 'url' => route('admin.verifications')],
+                ['key' => 'data_campaign_reviews', 'label' => 'Campaign menunggu review', 'value' => Campaign::where('status', Campaign::STATUS_PENDING_REVIEW)->count(), 'url' => route('admin.campaign-reviews.index')],
                 ['key' => 'data_suspended_accounts', 'label' => 'Akun ditangguhkan', 'value' => User::where('account_status', User::ACCOUNT_SUSPENDED)->count(), 'url' => route('admin.audit-logs.index')],
                 ['key' => 'data_published_campaigns', 'label' => 'Campaign terbit', 'value' => Campaign::where('status', Campaign::STATUS_PUBLISHED)->count(), 'url' => route('campaigns.public.index')],
                 ['key' => 'data_active_partnerships', 'label' => 'Kemitraan aktif', 'value' => SponsorshipRequest::whereIn('status', ['agreed', 'ongoing'])->count(), 'url' => route('admin.audit-logs.index')],
@@ -127,6 +131,7 @@ class DashboardController extends Controller
         }
 
         $requests = SponsorRegisteredController::sponsorRequests($user);
+
         return [
             ['key' => 'data_invitations_pending', 'label' => 'Undangan menunggu respons', 'value' => (clone $requests)->whereIn('status', ['pending', 'negotiating'])->count(), 'url' => route('sponsor.invitations.index')],
             ['key' => 'data_partnerships_active', 'label' => 'Kemitraan aktif', 'value' => (clone $requests)->whereIn('status', ['agreed', 'ongoing'])->count(), 'url' => route('sponsor.partnerships.index')],
@@ -138,74 +143,60 @@ class DashboardController extends Controller
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = $request->user();
-        $data = $request->validate([
+        $rules = [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'password' => ['nullable', 'min:10', 'confirmed'],
-        ]);
+        ];
+        if ($user->hasRole('ormawa')) {
+            $rules += [
+                'legal_name' => ['required', 'string', 'max:255'],
+                'organization_type' => ['required', 'string', 'max:100'],
+                'campus_unit' => ['required', 'string', 'max:255'],
+                'contact' => ['required', 'string', 'max:100'],
+                'supporting_data' => ['nullable', 'string', 'max:15000', new MaxPlainTextLength(5000, 'Data pendukung')],
+                'document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            ];
+        }
+        $data = $request->validate($rules);
 
         $updateData = [
             'name' => $data['name'],
             'email' => $data['email'],
         ];
 
-        if (!empty($data['password'])) {
+        if (! empty($data['password'])) {
             $updateData['password'] = bcrypt($data['password']);
         }
 
         $user->update($updateData);
 
-        return back()->with('status', 'Profil kamu berhasil diperbarui.');
+        if ($user->hasRole('ormawa')) {
+            $profile = OrganizationProfile::updateOrCreate(
+                ['user_id' => $user->id],
+                collect($data)->only(['legal_name', 'organization_type', 'campus_unit', 'contact', 'supporting_data'])->all()
+            );
+            $verification = $profile->verification;
+            if (! $verification || $verification->status === OrganizationVerification::STATUS_REVISION_REQUESTED) {
+                $verification = $profile->verification()->updateOrCreate(
+                    ['organization_profile_id' => $profile->id],
+                    ['status' => OrganizationVerification::STATUS_PENDING, 'verification_notes' => null, 'reviewed_at' => null, 'verified_by' => null]
+                );
+            }
+            if ($request->hasFile('document')) {
+                $documentPath = $request->file('document')->store('verification-documents', 'local');
+                $verification?->update(['document_path' => $documentPath]);
+            }
+        }
+
+        return back()->with('status', $user->hasRole('ormawa') ? 'Profil akun dan data organisasi berhasil disimpan.' : 'Profil kamu berhasil diperbarui.');
     }
 
     public function markNotificationsRead(Request $request): RedirectResponse
     {
         $request->user()->unreadNotifications()->update(['read_at' => now()]);
+
         return back();
-    }
-
-    public function exportPdf()
-    {
-        $user = request()->user();
-
-        return Pdf::loadView('exports.dashboard', ['user' => $user, 'rows' => $this->snapshotRows($user), 'createdAt' => now()])
-            ->download('collabspace-ringkasan.pdf');
-    }
-
-    public function exportExcel(): BinaryFileResponse
-    {
-        return Excel::download(new DashboardSnapshotExport($this->snapshotRows(request()->user())), 'collabspace-ringkasan.xlsx');
-    }
-
-    private function snapshotRows(User $user): array
-    {
-        $role = $user->hasRole('super_admin') ? 'super_admin' : ($user->hasRole('ormawa') ? 'ormawa' : 'sponsor');
-        $rows = [
-            ['Role', $user->getRoleNames()->implode(', ')],
-            ['Nama akun', $user->name],
-            ['Email', $user->email],
-            ['Status akun', $user->account_status],
-            ['Email terverifikasi', $user->email_verified_at ? 'Ya' : 'Tidak'],
-            ['Dibuat pada', now()->format('Y-m-d H:i:s')],
-            ['', ''],
-            ['Ringkasan data workspace', 'Jumlah'],
-        ];
-
-        foreach ($this->dataSummary($role, $user) as $item) {
-            $rows[] = [$item['label'], $item['value']];
-        }
-
-        $activityQuery = AuditLog::query()->where('created_at', '>=', now()->subDays(6)->startOfDay());
-        if ($role !== 'super_admin') $activityQuery->where('user_id', $user->id);
-        $rows[] = ['', ''];
-        $rows[] = ['Aktivitas terbaru (7 hari)', 'Waktu'];
-        $activities = $activityQuery->latest()->limit(6)->get();
-        foreach ($activities as $activity) {
-            $rows[] = [str($activity->action)->replace('_', ' ')->headline(), $activity->created_at->format('Y-m-d H:i:s')];
-        }
-        if ($activities->isEmpty()) $rows[] = ['Tidak ada aktivitas dalam tujuh hari terakhir.', '—'];
-
-        return $rows;
     }
 
 }

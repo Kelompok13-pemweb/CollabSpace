@@ -18,10 +18,33 @@
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
-            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500 dark:bg-slate-800/60"><tr><th class="px-4 py-3">Dokumen</th><th class="px-4 py-3">Campaign</th><th class="px-4 py-3">Jenis / Kategori</th><th class="px-4 py-3">Pengunggah</th><th class="px-4 py-3">Waktu</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500 dark:bg-slate-800/60"><tr><th class="px-4 py-3">Dokumen</th><th class="px-4 py-3">Campaign</th><th class="px-4 py-3">Jenis / Kategori</th><th class="px-4 py-3">Pengunggah</th><th class="px-4 py-3">Waktu</th><th class="px-4 py-3 text-center">Aksi</th></tr></thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                 @forelse ($reports as $report)
-                    <tr><td class="px-4 py-3"><a href="{{ route('ormawa.reports.show', $report) }}" class="font-semibold text-indigo-600 hover:underline">{{ $report->title }}</a><div class="mt-1 text-xs text-slate-500">{{ $report->original_name }} · {{ number_format($report->file_size / 1048576, 2) }} MB</div></td><td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $report->campaign->title }}@if($report->sponsorshipRequest)<span class="mt-1 block text-xs text-indigo-600">{{ $report->sponsorshipRequest->code }}</span>@endif</td><td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs font-semibold {{ $report->type === 'lpj' ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700' }}">{{ strtoupper($report->type) }}</span><div class="mt-1 text-xs text-slate-500">{{ $report->category }}</div></td><td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $report->uploader->name }}</td><td class="whitespace-nowrap px-4 py-3 text-xs text-slate-500">{{ $report->created_at->format('d/m/Y H:i') }}</td><td class="px-4 py-3"><div class="flex justify-end gap-2"><a href="{{ route('ormawa.reports.show', $report) }}" class="rounded-md border px-2.5 py-1 text-xs">Detail</a><form method="POST" action="{{ route('ormawa.reports.destroy', $report) }}" onsubmit="return confirm('Hapus dokumen ini?')">@csrf @method('DELETE')<button class="rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700">Hapus</button></form></div></td></tr>
+                    <tr>
+                        <td class="px-4 py-3">
+                            <a href="{{ route('ormawa.reports.show', $report) }}" class="font-semibold text-indigo-600 hover:underline">{{ $report->title }}</a>
+                            <div class="mt-1 text-xs text-slate-500">{{ $report->original_name }} · {{ number_format($report->file_size / 1048576, 2) }} MB</div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+                            {{ $report->campaign->title }}
+                            @if ($report->sponsorshipRequest)
+                                <span class="mt-1 block text-xs text-indigo-600">{{ $report->sponsorshipRequest->code }}</span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="rounded-full px-2 py-1 text-xs font-semibold {{ $report->type === 'lpj' ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700' }}">{{ strtoupper($report->type) }}</span>
+                            <div class="mt-1 text-xs text-slate-500">{{ $report->category }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ $report->uploader->name }}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-xs text-slate-500">{{ $report->created_at->format('d/m/Y H:i') }}</td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex justify-center gap-2">
+                                <a href="{{ route('ormawa.reports.show', $report) }}" aria-label="Lihat detail laporan" title="Lihat detail" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"><x-ui-icon name="preview" class="h-4 w-4" /></a>
+                                <x-delete-modal :action="route('ormawa.reports.destroy', $report)" title="Hapus dokumen laporan ini?" button-label="Hapus laporan" icon="trash" tooltip="Hapus laporan" :icon-only="true" aria-label="Hapus laporan" class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100" />
+                            </div>
+                        </td>
+                    </tr>
                 @empty
                     <tr><td colspan="6" class="px-4 py-12 text-center"><div class="font-semibold text-slate-700 dark:text-slate-200">Belum ada dokumen laporan</div><p class="mt-1 text-sm text-slate-500">Unggah LPJ atau bukti promosi campaign kamu.</p></td></tr>
                 @endforelse

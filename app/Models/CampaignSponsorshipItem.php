@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CampaignSponsorshipItem extends Model
 {
     public const TYPE_UANG = 'uang';
+
     public const TYPE_BARANG = 'barang';
+
     public const TYPE_JASA = 'jasa';
 
     protected $fillable = [

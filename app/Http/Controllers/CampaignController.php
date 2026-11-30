@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Campaign;
 use App\Models\Event;
-use App\Support\RichText;
+use App\Rules\MaxPlainTextLength;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -127,6 +127,9 @@ class CampaignController extends Controller
     {
         $this->authorizeOwner($campaign);
         abort_unless($campaign->isDraft(), 403, 'Hanya campaign berstatus Draft yang bisa dihapus.');
+        if ($campaign->sponsorshipRequests()->exists()) {
+            return back()->with('error', 'Campaign tidak dapat dihapus karena sudah memiliki riwayat permintaan sponsorship.');
+        }
 
         if ($campaign->proposal_path && Storage::disk('local')->exists($campaign->proposal_path)) {
             Storage::disk('local')->delete($campaign->proposal_path);
@@ -142,31 +145,17 @@ class CampaignController extends Controller
     public function submitReview(Campaign $campaign): RedirectResponse
     {
         $this->authorizeOwner($campaign);
-        abort_unless($campaign->status === Campaign::STATUS_DRAFT, 422, 'Hanya Draft yang dapat diajukan ke Pending Review.');
+        abort_unless(in_array($campaign->status, [Campaign::STATUS_DRAFT, Campaign::STATUS_REVISION_REQUESTED, Campaign::STATUS_REJECTED], true), 422, 'Campaign ini tidak dapat diajukan untuk ditinjau saat ini.');
 
         $campaign->update([
             'status' => Campaign::STATUS_PENDING_REVIEW,
             'submitted_at' => now(),
+            'review_notes' => null,
+            'reviewed_by' => null,
+            'reviewed_at' => null,
         ]);
 
-        return back()->with('success', 'Campaign diajukan ke status Pending Review.');
-    }
-
-    public function publish(Campaign $campaign): RedirectResponse
-    {
-        $this->authorizeOwner($campaign);
-        abort_unless(
-            in_array($campaign->status, [Campaign::STATUS_DRAFT, Campaign::STATUS_PENDING_REVIEW], true),
-            422,
-            'Campaign tidak dapat dipublikasikan dari status saat ini.'
-        );
-
-        $campaign->update([
-            'status' => Campaign::STATUS_PUBLISHED,
-            'published_at' => $campaign->published_at ?? now(),
-        ]);
-
-        return back()->with('success', 'Campaign berhasil dipublikasikan.');
+        return back()->with('success', 'Campaign masuk antrean review admin. Admin akan memberi tahu hasilnya melalui notifikasi.');
     }
 
     public function archive(Campaign $campaign): RedirectResponse
@@ -187,12 +176,12 @@ class CampaignController extends Controller
         $this->authorizeProposalAccess($campaign);
 
         abort_if(
-            empty($campaign->proposal_path) || !Storage::disk('local')->exists($campaign->proposal_path),
+            empty($campaign->proposal_path) || ! Storage::disk('local')->exists($campaign->proposal_path),
             404,
             'File proposal PDF tidak ditemukan.'
         );
 
-        $downloadName = $campaign->proposal_original_name ?: 'proposal-' . $campaign->slug . '.pdf';
+        $downloadName = $campaign->proposal_original_name ?: 'proposal-'.$campaign->slug.'.pdf';
 
         if ($mode === 'download') {
             return Storage::disk('local')->download($campaign->proposal_path, $downloadName, [
@@ -202,7 +191,7 @@ class CampaignController extends Controller
 
         return Storage::disk('local')->response($campaign->proposal_path, $downloadName, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . addslashes($downloadName) . '"',
+            'Content-Disposition' => 'inline; filename="'.addslashes($downloadName).'"',
         ]);
     }
 
@@ -214,18 +203,14 @@ class CampaignController extends Controller
                 'integer',
                 function ($attribute, $value, $fail) {
                     $exists = Event::where('id', $value)->where('user_id', Auth::id())->exists();
-                    if (!$exists) {
+                    if (! $exists) {
                         $fail('Event yang dipilih tidak valid atau bukan milik akun Anda.');
                     }
                 },
             ],
             'title' => ['required', 'string', 'max:255'],
-            'summary' => ['nullable', 'string', 'max:5000', function ($attribute, $value, $fail) {
-                if (RichText::plainLength($value) > 1000) $fail('Ringkasan maksimal 1.000 karakter.');
-            }],
-            'description' => ['nullable', 'string', 'max:30000', function ($attribute, $value, $fail) {
-                if (RichText::plainLength($value) > 10000) $fail('Deskripsi campaign maksimal 10.000 karakter.');
-            }],
+            'summary' => ['nullable', 'string', 'max:5000', new MaxPlainTextLength(1000, 'Ringkasan')],
+            'description' => ['nullable', 'string', 'max:30000', new MaxPlainTextLength(10000, 'Deskripsi campaign')],
             'proposal' => [$requireProposal ? 'required' : 'nullable', 'file', 'mimes:pdf', 'max:5120'],
             'items' => ['nullable', 'array'],
             'items.*.type' => ['required_with:items', 'in:uang,barang,jasa'],
@@ -242,7 +227,7 @@ class CampaignController extends Controller
 
     private function handleProposalUpload(Request $request, ?Campaign $existing = null): array
     {
-        if (!$request->hasFile('proposal')) {
+        if (! $request->hasFile('proposal')) {
             return [];
         }
 
@@ -251,7 +236,7 @@ class CampaignController extends Controller
         }
 
         $file = $request->file('proposal');
-        $path = $file->store('proposals/' . Auth::id(), 'local');
+        $path = $file->store('proposals/'.Auth::id(), 'local');
 
         return [
             'proposal_path' => $path,

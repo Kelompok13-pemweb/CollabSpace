@@ -13,13 +13,22 @@ class Campaign extends Model
     use HasFactory;
 
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_PENDING_REVIEW = 'pending_review';
+
+    public const STATUS_REVISION_REQUESTED = 'revision_requested';
+
+    public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_PUBLISHED = 'published';
+
     public const STATUS_ARCHIVED = 'archived';
 
     public const STATUSES = [
         self::STATUS_DRAFT => 'Draft',
         self::STATUS_PENDING_REVIEW => 'Pending Review',
+        self::STATUS_REVISION_REQUESTED => 'Perlu Revisi',
+        self::STATUS_REJECTED => 'Ditolak',
         self::STATUS_PUBLISHED => 'Published',
         self::STATUS_ARCHIVED => 'Archived',
     ];
@@ -36,6 +45,9 @@ class Campaign extends Model
         'proposal_original_name',
         'proposal_size',
         'submitted_at',
+        'review_notes',
+        'reviewed_by',
+        'reviewed_at',
         'published_at',
         'archived_at',
     ];
@@ -44,6 +56,7 @@ class Campaign extends Model
     {
         return [
             'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
             'published_at' => 'datetime',
             'archived_at' => 'datetime',
         ];
@@ -54,7 +67,12 @@ class Campaign extends Model
         static::creating(function (Campaign $campaign) {
             if (empty($campaign->slug)) {
                 $baseSlug = Str::slug($campaign->title);
-                $campaign->slug = $baseSlug . '-' . Str::lower(Str::random(6));
+                $campaign->slug = $baseSlug.'-'.Str::lower(Str::random(6));
+            }
+        });
+        static::deleting(function (Campaign $campaign) {
+            if ($campaign->sponsorshipRequests()->exists()) {
+                throw new \LogicException('Campaign dengan riwayat sponsorship tidak dapat dihapus.');
             }
         });
     }
@@ -84,6 +102,16 @@ class Campaign extends Model
         return $this->hasMany(Report::class);
     }
 
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function sponsorshipRequests(): HasMany
+    {
+        return $this->hasMany(SponsorshipRequest::class);
+    }
+
     public function isDraft(): bool
     {
         return $this->status === self::STATUS_DRAFT;
@@ -96,6 +124,6 @@ class Campaign extends Model
 
     public function canBeEdited(): bool
     {
-        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_PENDING_REVIEW], true);
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_REVISION_REQUESTED, self::STATUS_REJECTED], true);
     }
 }

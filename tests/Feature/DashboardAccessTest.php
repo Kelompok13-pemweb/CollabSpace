@@ -3,10 +3,14 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class DashboardAccessTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_landing_page_can_be_rendered(): void
     {
         $response = $this->get('/');
@@ -33,12 +37,13 @@ class DashboardAccessTest extends TestCase
 
     public function test_ormawa_dashboard_renders_successfully(): void
     {
-        $user = User::where('email', 'ormawa@collabspace.test')->first();
-        if ($user) {
-            $response = $this->actingAs($user)->get('/ormawa/dashboard');
-            $response->assertStatus(200);
-            $response->assertSee('Pemberitahuan');
-            $response->assertSee('Edit Profil');
-        }
+        Role::findOrCreate('ormawa', 'web');
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->assignRole('ormawa');
+
+        $response = $this->actingAs($user)->get('/ormawa/dashboard');
+        $response->assertStatus(200);
+        $response->assertSee('Pemberitahuan');
+        $response->assertSee('Edit Profil');
     }
 }
