@@ -63,7 +63,11 @@ class SponsorshipRequest extends Model
 
     public function latestOffer(): HasOne
     {
-        return $this->hasOne(SponsorshipOfferVersion::class)->latestOfMany('version');
+        // Urutkan relasi langsung agar eager load tidak membuat subquery agregat
+        // yang ambigu pada MySQL saat dashboard memuat banyak request sekaligus.
+        return $this->hasOne(SponsorshipOfferVersion::class)
+            ->orderByDesc('version')
+            ->orderByDesc('id');
     }
 
     public function offerVersions(): HasMany

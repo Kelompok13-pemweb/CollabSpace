@@ -31,7 +31,7 @@ class RoleAndUserSeeder extends Seeder
                 ['email' => $account['email']],
                 [
                     'name' => $account['name'],
-                    'password' => 'password', // Default password for demo accounts
+                    'password' => 'password', // Kata sandi yang sama untuk semua akun demo.
                     'account_status' => 'active',
                     'email_verified_at' => now(),
                 ],
