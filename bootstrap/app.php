@@ -7,7 +7,10 @@ use App\Http\Middleware\ValidateSponsorMagicLink;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -35,5 +38,26 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (Throwable $exception, Request $request) {
+            // Keep normal browser redirects and API error responses unchanged.
+            if ($request->expectsJson()
+                || $exception instanceof AuthenticationException
+                || $exception instanceof ValidationException) {
+                return null;
+            }
+
+            $status = $exception instanceof HttpExceptionInterface
+                ? $exception->getStatusCode()
+                : 500;
+
+            if ($status < 400) {
+                return null;
+            }
+
+            $view = view()->exists('errors.'.$status)
+                ? 'errors.'.$status
+                : ($status < 500 ? 'errors.4xx' : 'errors.5xx');
+
+            return response()->view($view, ['status' => $status], $status);
+        });
     })->create();
