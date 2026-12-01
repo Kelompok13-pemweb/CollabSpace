@@ -25,7 +25,6 @@ class AuditLogService
             'auditable_id' => $subject?->getKey(),
             'old_values' => $oldValues ?: null,
             'new_values' => $newValues ?: null,
-            'ip_address' => $request->ip(),
             'user_agent' => substr((string) $request->userAgent(), 0, 2000),
         ]);
     }

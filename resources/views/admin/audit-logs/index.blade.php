@@ -27,7 +27,7 @@
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-sm dark:divide-slate-800">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500 dark:bg-slate-800/60">
-                    <tr><th class="px-4 py-3">Waktu</th><th class="px-4 py-3">Pengguna</th><th class="px-4 py-3">Aktivitas</th><th class="px-4 py-3">Objek</th><th class="px-4 py-3">IP</th></tr>
+                    <tr><th class="px-4 py-3">Waktu</th><th class="px-4 py-3">Pengguna</th><th class="px-4 py-3">Aktivitas</th><th class="px-4 py-3">Objek</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     @forelse ($logs as $log)
@@ -36,10 +36,9 @@
                             <td class="px-4 py-3"><div class="font-medium text-slate-900 dark:text-white">{{ $log->user?->name ?? 'Pengguna dihapus' }}</div><div class="text-xs text-slate-500">{{ $log->user?->email }}</div></td>
                             <td class="px-4 py-3"><span class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">{{ $log->action }}</span></td>
                             <td class="px-4 py-3 text-xs text-slate-500">{{ class_basename($log->auditable_type ?? '—') }} #{{ $log->auditable_id ?? '—' }}<div>{{ $log->new_values['title'] ?? $log->old_values['title'] ?? '' }}</div></td>
-                            <td class="px-4 py-3 text-xs text-slate-500">{{ $log->ip_address ?? '—' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="px-4 py-10 text-center text-slate-500">Belum ada aktivitas yang tercatat.</td></tr>
+                        <tr><td colspan="4" class="px-4 py-10 text-center text-slate-500">Belum ada aktivitas yang tercatat.</td></tr>
                     @endforelse
                 </tbody>
             </table>

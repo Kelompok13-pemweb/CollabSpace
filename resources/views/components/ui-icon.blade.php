@@ -11,6 +11,12 @@
         'trash' => 'trash', 'publish' => 'globe-alt', 'archive' => 'archive-box', 'campaign-review' => 'megaphone',
         'download' => 'arrow-down-tray', 'upload' => 'arrow-up-tray', 'close' => 'x-mark',
         'revision' => 'arrow-path', 'detail' => 'information-circle',
+        'error-lock' => 'lock-closed', 'error-shield' => 'shield-exclamation',
+        'error-not-found' => 'magnifying-glass', 'error-session' => 'clock',
+        'error-rate-limit' => 'clock', 'error-request' => 'document-text',
+        'error-server' => 'server-stack', 'error-feature' => 'bolt',
+        'error-maintenance' => 'wrench-screwdriver', 'error-generic' => 'exclamation-triangle',
+        'error-retry' => 'arrow-path', 'error-home' => 'home',
     ];
     $iconName = $icons[$name] ?? 'question-mark-circle';
 @endphp

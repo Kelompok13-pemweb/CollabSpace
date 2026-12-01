@@ -129,7 +129,6 @@ class ReportAndAuditLogSeeder extends Seeder
                 'auditable_id' => $subject->getKey(),
                 'old_values' => null,
                 'new_values' => ['seed_key' => $key] + $values,
-                'ip_address' => '127.0.0.1',
                 'user_agent' => 'CollabSpace demo seeder',
             ]);
             $log->created_at = $createdAt;
