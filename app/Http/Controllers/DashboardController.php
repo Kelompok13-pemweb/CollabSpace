@@ -21,13 +21,14 @@ class DashboardController extends Controller
     private function dashboard(string $role, string $view): View
     {
         $user = request()->user();
-        $logs = AuditLog::query()->with('user:id,name')->where('created_at', '>=', now()->subDays(6)->startOfDay());
+        $period = request()->query('period', 'weekly');
+        abort_unless(in_array($period, ['weekly', 'monthly', 'yearly'], true), 404);
+        $logs = AuditLog::query()->with('user:id,name');
         if ($role !== 'super_admin') {
             $logs->where('user_id', $user->id);
         }
-        $dailyActivity = (clone $logs)->selectRaw('date(created_at) as day, count(*) as total')->groupBy('day')->pluck('total', 'day');
+        [$chartSeries, $activityLabels] = $this->activitySeries($logs, $period);
         $recentActivity = (clone $logs)->latest()->limit(6)->get();
-        $chartSeries = collect(range(6, 0))->map(fn ($daysAgo) => (int) ($dailyActivity[now()->subDays($daysAgo)->toDateString()] ?? 0))->all();
 
         $stats = match ($role) {
             'super_admin' => [
@@ -51,10 +52,11 @@ class DashboardController extends Controller
             },
             'stats' => $stats,
             'chartSeries' => $chartSeries,
+            'activityPeriod' => $period,
             'recentActivity' => $recentActivity,
             'accountStatus' => $user->account_status,
             'emailVerified' => (bool) $user->email_verified_at,
-            'activityLabels' => collect(range(6, 0))->map(fn ($daysAgo) => now()->subDays($daysAgo)->locale('id')->isoFormat('dd'))->all(),
+            'activityLabels' => $activityLabels,
             'dataSummary' => $this->dataSummary($role, $user),
             'organizationVerification' => $role === 'ormawa'
                 ? $user->organizationProfile()->with('verification')->first()?->verification
@@ -74,6 +76,8 @@ class DashboardController extends Controller
 
     public function sponsor(): View
     {
+        $period = request()->query('period', 'weekly');
+        abort_unless(in_array($period, ['weekly', 'monthly', 'yearly'], true), 404);
         $requests = SponsorRegisteredController::sponsorRequests(request()->user());
         $pendingCount = (clone $requests)->whereIn('status', ['pending', 'negotiating'])->count();
         $partnershipCount = (clone $requests)->whereIn('status', ['agreed', 'ongoing'])->count();
@@ -90,23 +94,44 @@ class DashboardController extends Controller
                 ['key' => 'stat_partnerships_complete', 'label' => 'Kemitraan selesai', 'value' => $completedCount, 'trend' => 'Berstatus selesai'],
                 ['key' => 'stat_reports', 'label' => 'Dokumen laporan', 'value' => $reportCount, 'trend' => 'LPJ dan bukti promosi'],
             ],
-            'chartSeries' => $this->activityFor(request()->user()),
+            'chartSeries' => $this->activityFor(request()->user(), $period),
+            'activityPeriod' => $period,
             'recentActivity' => AuditLog::with('user:id,name')->where('user_id', request()->user()->id)->latest()->limit(6)->get(),
             'accountStatus' => request()->user()->account_status,
             'emailVerified' => (bool) request()->user()->email_verified_at,
-            'activityLabels' => collect(range(6, 0))->map(fn ($daysAgo) => now()->subDays($daysAgo)->locale('id')->isoFormat('dd'))->all(),
+            'activityLabels' => $this->activityLabels($period),
             'dataSummary' => $this->dataSummary('sponsor', request()->user()),
             'latestInvitations' => $latestInvitations,
             'latestPartnerships' => $latestPartnerships,
         ]);
     }
 
-    private function activityFor(User $user): array
+    private function activityFor(User $user, string $period): array
     {
-        $counts = AuditLog::where('user_id', $user->id)->where('created_at', '>=', now()->subDays(6)->startOfDay())
-            ->selectRaw('date(created_at) as day, count(*) as total')->groupBy('day')->pluck('total', 'day');
+        return $this->activitySeries(AuditLog::query()->where('user_id', $user->id), $period)[0];
+    }
 
-        return collect(range(6, 0))->map(fn ($daysAgo) => (int) ($counts[now()->subDays($daysAgo)->toDateString()] ?? 0))->all();
+    private function activitySeries($query, string $period): array
+    {
+        $labels = $this->activityLabels($period);
+        $buckets = $period === 'weekly'
+            ? collect(range(6, 0))->map(fn ($n) => [now()->subDays($n)->startOfDay(), now()->subDays($n)->endOfDay()])
+            : ($period === 'monthly'
+                ? collect(range(29, 0))->map(fn ($n) => [now()->subDays($n)->startOfDay(), now()->subDays($n)->endOfDay()])
+                : collect(range(11, 0))->map(fn ($n) => [now()->subMonthsNoOverflow($n)->startOfMonth(), now()->subMonthsNoOverflow($n)->endOfMonth()]));
+        $series = $buckets->map(fn ($range) => (clone $query)->whereBetween('created_at', $range)->count())->all();
+
+        return [$series, $labels];
+    }
+
+    private function activityLabels(string $period): array
+    {
+        if ($period === 'yearly') {
+            return collect(range(11, 0))->map(fn ($n) => now()->subMonthsNoOverflow($n)->locale('id')->isoFormat('MMM'))->all();
+        }
+
+        $days = $period === 'weekly' ? 6 : 29;
+        return collect(range($days, 0))->map(fn ($n) => now()->subDays($n)->locale('id')->isoFormat($period === 'weekly' ? 'dd' : 'D MMM'))->all();
     }
 
     private function dataSummary(string $role, User $user): array

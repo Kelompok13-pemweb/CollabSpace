@@ -60,6 +60,8 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
         ->name('verifications.revision');
     Route::get('/verifications/{id}/document', [AdminVerificationController::class, 'downloadDocument'])
         ->name('verifications.document');
+    Route::get('/verifications/{id}/document/download', [AdminVerificationController::class, 'downloadDocumentFile'])
+        ->name('verifications.document.download');
         Route::get('/campaign-reviews', [CampaignReviewController::class, 'index'])->name('campaign-reviews.index');
         Route::post('/campaign-reviews/{campaign}/approve', [CampaignReviewController::class, 'approve'])->name('campaign-reviews.approve');
         Route::post('/campaign-reviews/{campaign}/revision', [CampaignReviewController::class, 'requestRevision'])->name('campaign-reviews.revision');
@@ -91,6 +93,7 @@ Route::middleware(['auth', 'verified', 'account.usable'])->group(function () {
 
         Route::resource('campaigns', CampaignController::class);
         Route::post('campaigns/{campaign}/submit-review', [CampaignController::class, 'submitReview'])->name('campaigns.submit-review');
+        Route::post('campaigns/{campaign}/return-to-draft', [CampaignController::class, 'returnToDraft'])->name('campaigns.return-to-draft');
         Route::post('campaigns/{campaign}/archive', [CampaignController::class, 'archive'])->name('campaigns.archive');
         Route::get('campaigns/{campaign}/proposal/{mode?}', [CampaignController::class, 'proposal'])->whereIn('mode', ['view', 'download'])->name('campaigns.proposal');
 

@@ -4,18 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
-use App\Models\User;
+// use App\Models\User;
 use App\Notifications\CampaignReviewNotification;
 use App\Rules\MaxPlainTextLength;
 use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
+// use Illuminate\Support\Facades\Notification;
 use Illuminate\View\View;
 
 class CampaignReviewController extends Controller
 {
+    //Tampilan daftar campaign yang menunggu review
     public function index(): View
     {
         $campaigns = Campaign::query()
@@ -27,6 +28,7 @@ class CampaignReviewController extends Controller
         return view('admin.campaign-reviews.index', compact('campaigns'));
     }
 
+    //Tampilan detail campaign yang menunggu review
     public function approve(Campaign $campaign, AuditLogService $auditLogs): RedirectResponse
     {
         $this->review($campaign, Campaign::STATUS_PUBLISHED, null, $auditLogs);
@@ -34,6 +36,7 @@ class CampaignReviewController extends Controller
         return back()->with('success', 'Campaign disetujui dan diterbitkan. Ormawa sudah diberi notifikasi.');
     }
 
+    //Tampilan detail campaign yang menunggu review
     public function requestRevision(Request $request, Campaign $campaign, AuditLogService $auditLogs): RedirectResponse
     {
         $notes = $this->validatedNotes($request);
@@ -42,6 +45,7 @@ class CampaignReviewController extends Controller
         return back()->with('success', 'Permintaan revisi dikirim dan Ormawa sudah diberi notifikasi.');
     }
 
+    //Tampilan detail campaign yang menunggu review
     public function reject(Request $request, Campaign $campaign, AuditLogService $auditLogs): RedirectResponse
     {
         $notes = $this->validatedNotes($request);
@@ -50,6 +54,7 @@ class CampaignReviewController extends Controller
         return back()->with('success', 'Campaign ditolak dan Ormawa sudah diberi notifikasi.');
     }
 
+    // Validasi catatan review
     private function validatedNotes(Request $request): string
     {
         return $request->validate([
@@ -57,6 +62,7 @@ class CampaignReviewController extends Controller
         ], ['review_notes.required' => 'Catatan wajib diisi agar Ormawa tahu tindak lanjutnya.'])['review_notes'];
     }
 
+    // Proses review campaign
     private function review(Campaign $campaign, string $status, ?string $notes, AuditLogService $auditLogs): void
     {
         $owner = $campaign->user;

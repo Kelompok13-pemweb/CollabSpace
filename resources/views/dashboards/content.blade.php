@@ -56,7 +56,7 @@
 </section>
 
 <section class="mt-5 grid gap-5 xl:grid-cols-[1.5fr_1fr]" data-animate>
-    <x-chart-card id="activity-chart" title="Aktivitas kolaborasi" subtitle="Jumlah perubahan yang tercatat selama 7 hari terakhir" :series="$chartSeries" :labels="$activityLabels" />
+    <x-chart-card id="activity-chart" title="Aktivitas kolaborasi" subtitle="Jumlah perubahan yang tercatat" :series="$chartSeries" :labels="$activityLabels" :period="$activityPeriod" />
     <div class="surface-card">
         <div class="flex items-start justify-between">
             <div>

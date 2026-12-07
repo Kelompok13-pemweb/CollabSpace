@@ -90,7 +90,7 @@
         @foreach ($organizations as $organization)
             @php($profile = $organization->organizationProfile)
             @php($verification = $profile?->verification)
-            <dialog id="review-{{ $organization->id }}" class="app-dialog w-[min(48rem,calc(100%-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-950/50">
+            <dialog id="review-{{ $organization->id }}" class="app-dialog w-[min(72rem,calc(100%-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-950/50">
                 <div class="flex items-start justify-between border-b border-slate-200 p-5 dark:border-slate-700">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900 dark:text-white">{{ $profile?->legal_name ?: $organization->name }}</h2>
@@ -98,7 +98,7 @@
                     </div>
                     <button type="button" class="secondary-button" onclick="document.getElementById('review-{{ $organization->id }}').close()"><x-ui-icon name="close" class="h-4 w-4" /><span>Tutup</span></button>
                 </div>
-                <div class="max-h-[75vh] space-y-5 overflow-y-auto p-5">
+                <div class="max-h-[82vh] space-y-5 overflow-y-auto p-5">
                     {{-- Tampilkan profil lengkap dan tandai data yang belum tersedia. --}}
                     <dl class="grid gap-4 sm:grid-cols-2">
                         <div><dt class="text-xs text-slate-500">Nama legal organisasi</dt><dd class="mt-1 font-medium">{{ $profile?->legal_name ?: 'Belum diisi' }}</dd></div>
@@ -112,9 +112,9 @@
 
                     {{-- Pratinjau dokumen privat tetap berada di modal yang sama. --}}
                     @if ($verification?->document_path)
-                        <div>
-                            <p class="mb-2 text-sm font-semibold">Dokumen pendukung</p>
-                            <iframe title="Pratinjau dokumen verifikasi" src="{{ route('admin.verifications.document', $organization->id) }}" class="h-80 w-full rounded-xl border border-slate-200"></iframe>
+                        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-700"><div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300"><x-ui-icon name="document" class="h-5 w-5" /></span><div><p class="text-sm font-semibold">Dokumen pendukung</p><p class="mt-0.5 text-xs text-slate-500">Pratinjau satu halaman penuh</p></div></div><a href="{{ route('admin.verifications.document.download', $organization->id) }}" class="primary-button"><x-ui-icon name="download" class="h-4 w-4" /><span>Unduh dokumen</span></a></div>
+                            <div class="bg-slate-100 p-2 dark:bg-slate-950"><iframe title="Pratinjau dokumen verifikasi" src="{{ route('admin.verifications.document', $organization->id) }}#toolbar=0&navpanes=0&scrollbar=0&view=Fit" class="h-[64vh] min-h-[420px] w-full rounded-xl bg-white shadow-inner"></iframe></div>
                         </div>
                     @else
                         <p class="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">Belum ada dokumen pendukung yang diunggah.</p>

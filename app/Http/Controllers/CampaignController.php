@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\Event;
 use App\Rules\MaxPlainTextLength;
+use App\Services\AuditLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,7 @@ class CampaignController extends Controller
         $query = Campaign::query()
             ->where('user_id', Auth::id())
             ->with('event')
-            ->withCount(['sponsorshipItems', 'benefits'])
+            ->withCount(['sponsorshipItems', 'benefits', 'sponsorshipRequests'])
             ->latest();
 
         if ($statusFilter && array_key_exists($statusFilter, Campaign::STATUSES)) {
@@ -156,6 +157,17 @@ class CampaignController extends Controller
         ]);
 
         return back()->with('success', 'Campaign masuk antrean review admin. Admin akan memberi tahu hasilnya melalui notifikasi.');
+    }
+
+    public function returnToDraft(Request $request, Campaign $campaign, AuditLogService $audit): RedirectResponse
+    {
+        $this->authorizeOwner($campaign);
+        abort_unless(in_array($campaign->status, [Campaign::STATUS_REVISION_REQUESTED, Campaign::STATUS_REJECTED], true), 422, 'Hanya campaign yang perlu revisi atau ditolak yang dapat dikembalikan ke Draft.');
+        $previousStatus = $campaign->status;
+        $campaign->update(['status' => Campaign::STATUS_DRAFT, 'submitted_at' => null, 'reviewed_at' => null, 'reviewed_by' => null]);
+        $audit->record('campaign.returned_to_draft', $campaign, ['status' => $previousStatus], ['status' => Campaign::STATUS_DRAFT], $request);
+
+        return back()->with('success', 'Campaign dikembalikan ke Draft. Kamu bisa mengeditnya lalu mengajukan review lagi.');
     }
 
     public function archive(Campaign $campaign): RedirectResponse

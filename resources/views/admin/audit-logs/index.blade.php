@@ -12,10 +12,10 @@
 
     <form method="GET" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <label class="min-w-64 flex-1 text-sm font-medium">Jenis aktivitas
-            <select name="action" class="mt-1 w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800">
+            <select name="action" class="field-input mt-1 w-full">
                 <option value="">Semua aktivitas</option>
-                @foreach (['report.uploaded' => 'Upload laporan', 'report.previewed' => 'Pratinjau laporan', 'report.downloaded' => 'Unduh laporan', 'report.deleted' => 'Hapus laporan'] as $value => $label)
-                    <option value="{{ $value }}" @selected(request('action') === $value)>{{ $label }}</option>
+                @foreach ($actions as $action)
+                    <option value="{{ $action }}" @selected(request('action') === $action)>{{ str($action)->replace(['.', '_'], ' ')->headline() }}</option>
                 @endforeach
             </select>
         </label>
@@ -34,8 +34,8 @@
                         <tr>
                             <td class="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-300">{{ $log->created_at->format('d M Y H:i:s') }}</td>
                             <td class="px-4 py-3"><div class="font-medium text-slate-900 dark:text-white">{{ $log->user?->name ?? 'Pengguna dihapus' }}</div><div class="text-xs text-slate-500">{{ $log->user?->email }}</div></td>
-                            <td class="px-4 py-3"><span class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700">{{ $log->action }}</span></td>
-                            <td class="px-4 py-3 text-xs text-slate-500">{{ class_basename($log->auditable_type ?? '—') }} #{{ $log->auditable_id ?? '—' }}<div>{{ $log->new_values['title'] ?? $log->old_values['title'] ?? '' }}</div></td>
+                            <td class="px-4 py-3"><span class="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">{{ str($log->action)->replace(['.', '_'], ' ')->headline() }}</span><div class="mt-1 text-xs text-slate-400">{{ $log->action }}</div></td>
+                            <td class="px-4 py-3 text-xs text-slate-500">{{ $log->auditable_type ? class_basename($log->auditable_type).' #'.$log->auditable_id : 'Aktivitas akun' }}<div>{{ $log->new_values['title'] ?? $log->old_values['title'] ?? '' }}</div></td>
                         </tr>
                     @empty
                         <tr><td colspan="4" class="px-4 py-10 text-center text-slate-500">Belum ada aktivitas yang tercatat.</td></tr>

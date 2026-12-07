@@ -100,23 +100,36 @@
                                 </a>
 
                                 @if ($campaign->canBeEdited())
-                                    <a href="{{ route('ormawa.campaigns.edit', $campaign) }}" aria-label="Edit campaign" title="Edit" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50">
-                                        <x-ui-icon name="edit" class="h-4 w-4" />
-                                    </a>
+                                    <a href="{{ route('ormawa.campaigns.edit', $campaign) }}" aria-label="Edit campaign" title="Edit campaign" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"><x-ui-icon name="edit" class="h-4 w-4" /></a>
+                                @else
+                                    <button type="button" disabled aria-label="Edit campaign tidak tersedia untuk status ini" title="Edit tersedia untuk Draft atau campaign yang perlu revisi" class="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-md border border-slate-200 text-slate-300 dark:border-slate-700 dark:text-slate-600"><x-ui-icon name="edit" class="h-4 w-4" /></button>
                                 @endif
 
                                 @if (in_array($campaign->status, [\App\Models\Campaign::STATUS_DRAFT, \App\Models\Campaign::STATUS_REVISION_REQUESTED, \App\Models\Campaign::STATUS_REJECTED], true))
                                     <form action="{{ route('ormawa.campaigns.submit-review', $campaign) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" aria-label="Ajukan review" title="Ajukan review" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-amber-500 text-white hover:bg-amber-600">
-                                            <x-ui-icon name="submit" class="h-4 w-4" />
-                                        </button>
+                                        <button type="submit" aria-label="Ajukan review" title="Ajukan review ke admin" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-amber-500 text-white hover:bg-amber-600"><x-ui-icon name="submit" class="h-4 w-4" /></button>
                                     </form>
+                                @else
+                                    <button type="button" disabled aria-label="Ajukan review tidak tersedia untuk status ini" title="Aksi tersedia untuk Draft, Perlu Revisi, atau Ditolak" class="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-md bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600"><x-ui-icon name="submit" class="h-4 w-4" /></button>
+                                @endif
+
+                                @if ($campaign->status === \App\Models\Campaign::STATUS_DRAFT && $campaign->sponsorship_requests_count === 0)
                                     <x-delete-modal :action="route('ormawa.campaigns.destroy', $campaign)" title="Hapus draft campaign ini secara permanen?" button-label="Hapus Draft" icon="trash" tooltip="Hapus draft" :icon-only="true" aria-label="Hapus draft" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-rose-50 text-rose-700 hover:bg-rose-100" />
+                                @else
+                                    <button type="button" disabled aria-label="Campaign tidak bisa dihapus" title="Hapus tersedia hanya untuk Draft tanpa riwayat sponsorship" class="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-md bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600"><x-ui-icon name="trash" class="h-4 w-4" /></button>
+                                @endif
+
+                                @if (in_array($campaign->status, [\App\Models\Campaign::STATUS_REVISION_REQUESTED, \App\Models\Campaign::STATUS_REJECTED], true))
+                                    <form action="{{ route('ormawa.campaigns.return-to-draft', $campaign) }}" method="POST" class="inline">@csrf<button type="submit" aria-label="Kembalikan ke Draft" title="Kembalikan ke Draft agar bisa diedit" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"><x-ui-icon name="revision" class="h-4 w-4" /></button></form>
+                                @else
+                                    <button type="button" disabled aria-label="Kembalikan ke Draft tidak tersedia" title="Kembali ke Draft hanya tersedia setelah revisi atau penolakan admin" class="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-md border border-slate-200 text-slate-300 dark:border-slate-700 dark:text-slate-600"><x-ui-icon name="revision" class="h-4 w-4" /></button>
                                 @endif
 
                                 @if ($campaign->status !== 'archived')
-                                    <x-delete-modal :action="route('ormawa.campaigns.archive', $campaign)" method="POST" title="Arsipkan campaign ini?" button-label="Arsipkan" icon="archive" tooltip="Arsipkan" :icon-only="true" aria-label="Arsipkan campaign" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-slate-700 text-white hover:bg-slate-800" />
+                                    <x-delete-modal :action="route('ormawa.campaigns.archive', $campaign)" method="POST" title="Arsipkan campaign ini?" button-label="Arsipkan" icon="archive" tooltip="Arsipkan campaign" :icon-only="true" aria-label="Arsipkan campaign" class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-slate-700 text-white hover:bg-slate-800" />
+                                @else
+                                    <button type="button" disabled aria-label="Campaign sudah diarsipkan" title="Campaign ini sudah diarsipkan" class="inline-flex h-8 w-8 cursor-not-allowed items-center justify-center rounded-md bg-slate-100 text-slate-300 dark:bg-slate-800 dark:text-slate-600"><x-ui-icon name="archive" class="h-4 w-4" /></button>
                                 @endif
                             </div>
                         </td>

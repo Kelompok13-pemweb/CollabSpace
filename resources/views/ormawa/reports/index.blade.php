@@ -12,7 +12,8 @@
     @if (session('success'))<div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{{ session('success') }}</div>@endif
 
     <form method="GET" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <label class="min-w-48 text-sm font-medium">Jenis dokumen<select name="type" class="mt-1 w-full rounded-lg border-slate-300 text-sm dark:border-slate-700 dark:bg-slate-800"><option value="">Semua</option><option value="lpj" @selected(request('type') === 'lpj')>LPJ</option><option value="pop" @selected(request('type') === 'pop')>Proof of Promotion</option></select></label>
+        <label class="min-w-48 text-sm font-medium">Jenis dokumen<select name="type" class="field-input mt-1"><option value="">Semua</option><option value="lpj" @selected(request('type') === 'lpj')>LPJ</option><option value="pop" @selected(request('type') === 'pop')>Proof of Promotion</option></select></label>
+        <label class="min-w-48 text-sm font-medium">Rentang waktu<select name="period" class="field-input mt-1"><option value="all" @selected($period === 'all')>Semua waktu</option><option value="weekly" @selected($period === 'weekly')>Mingguan</option><option value="monthly" @selected($period === 'monthly')>Bulanan</option><option value="yearly" @selected($period === 'yearly')>Tahunan</option></select></label>
         <button class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Terapkan</button><a href="{{ route('ormawa.reports.index') }}" class="px-3 py-2 text-sm text-slate-500">Reset</a>
     </form>
 

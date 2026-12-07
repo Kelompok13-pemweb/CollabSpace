@@ -9,7 +9,7 @@
         @endforeach
     </section>
     <div class="mt-6 grid gap-5 xl:grid-cols-[1.5fr_1fr]">
-        <x-chart-card id="sponsor-activity-chart" title="Aktivitas kolaborasi" subtitle="Perubahan yang tercatat selama 7 hari terakhir" :series="$chartSeries" :labels="$activityLabels" />
+        <x-chart-card id="sponsor-activity-chart" title="Aktivitas kolaborasi" subtitle="Perubahan yang tercatat" :series="$chartSeries" :labels="$activityLabels" :period="$activityPeriod" />
         <section class="surface-card"><div class="flex items-start justify-between"><div><h2 class="font-bold">Status akun</h2><p class="mt-1 text-sm text-slate-500">Akses dan verifikasi untuk workspace ini.</p></div><x-status-badge :status="$accountStatus" /></div><div class="mt-5 rounded-xl bg-slate-50 p-4 dark:bg-slate-800"><p class="text-sm font-semibold">{{ $accountStatus === 'active' ? 'Akun dapat digunakan' : 'Akun '.$accountStatus }}</p><p class="mt-1 text-sm text-slate-500">Akses fitur mengikuti status akun dan peran Sponsor.</p></div><div class="mt-4 flex justify-between border-t border-slate-100 pt-3 text-sm dark:border-slate-800"><span class="text-slate-500">Verifikasi email</span><span class="{{ $emailVerified ? 'text-emerald-600' : 'text-amber-600' }}">{{ $emailVerified ? 'Terverifikasi' : 'Belum diverifikasi' }}</span></div></section>
     </div>
     <div class="mt-6 grid gap-5 xl:grid-cols-2">

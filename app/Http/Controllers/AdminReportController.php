@@ -13,13 +13,23 @@ class AdminReportController extends Controller
 {
     public function index(Request $request): View
     {
+        $type = $request->query('type');
+        abort_if($type !== null && ! in_array($type, ['lpj', 'pop'], true), 404);
+        $period = $request->query('period', 'all');
+        abort_unless(in_array($period, ['all', 'weekly', 'monthly', 'yearly'], true), 404);
         $reports = Report::query()
             ->with(['campaign:id,title', 'uploader:id,name'])
+            ->when($type, fn ($query) => $query->where('type', $type))
+            ->when($period !== 'all', fn ($query) => $query->where('created_at', '>=', match ($period) {
+                'weekly' => now()->subDays(6)->startOfDay(),
+                'monthly' => now()->subDays(29)->startOfDay(),
+                'yearly' => now()->subMonthsNoOverflow(11)->startOfMonth(),
+            }))
             ->latest()
             ->paginate(20)
             ->withQueryString();
 
-        return view('admin.reports.index', compact('reports'));
+        return view('admin.reports.index', compact('reports', 'type', 'period'));
     }
 
     public function download(Request $request, Report $report, AuditLogService $audit): StreamedResponse

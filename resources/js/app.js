@@ -32,12 +32,7 @@ if (charts.length) {
     import('apexcharts').then(({ default: ApexCharts }) => {
         charts.forEach((element) => {
             const series = JSON.parse(element.dataset.series || '[]');
-            const now = new Date();
-            const labels = Array.from({ length: 7 }, (_, index) => {
-                const day = new Date(now);
-                day.setDate(now.getDate() - 6 + index);
-                return new Intl.DateTimeFormat('id-ID', { weekday: 'short' }).format(day);
-            });
+            const labels = JSON.parse(element.dataset.labels || '[]');
             new ApexCharts(element, {
                 chart: { type: 'area', height: 250, toolbar: { show: false }, fontFamily: 'Inter, ui-sans-serif, system-ui' },
                 series: [{ name: 'Aktivitas', data: series }],
@@ -46,7 +41,7 @@ if (charts.length) {
                 fill: { type: 'gradient', gradient: { opacityFrom: 0.24, opacityTo: 0.02 } },
                 dataLabels: { enabled: false },
                 grid: { borderColor: '#eef2f7', strokeDashArray: 4 },
-                xaxis: { categories: labels, labels: { style: { colors: '#94a3b8' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+                xaxis: { categories: labels, tickAmount: labels.length > 14 ? 6 : undefined, labels: { style: { colors: '#94a3b8' }, hideOverlappingLabels: true, trim: true }, axisBorder: { show: false }, axisTicks: { show: false } },
                 yaxis: { labels: { style: { colors: '#94a3b8' } } },
                 tooltip: { theme: 'light' },
             }).render();

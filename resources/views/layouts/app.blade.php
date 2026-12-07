@@ -123,7 +123,7 @@
 
                     {{-- Notification Popover --}}
                     <div class="relative">
-                        <button id="notif-toggle" onclick="toggleNotif()" class="relative rounded-xl p-2 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Notifikasi">
+                        <button id="notif-toggle" onclick="toggleNotif()" aria-controls="notif-dropdown" aria-expanded="false" aria-haspopup="true" class="relative rounded-xl p-2 text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Notifikasi">
                             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
                             </svg>
@@ -164,7 +164,7 @@
 
                     {{-- User Profile Menu --}}
                     <div class="relative">
-                        <button id="profile-toggle" onclick="toggleProfile()" class="flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131A2A] px-2.5 py-1.5 shadow-sm hover:border-[#6C63FF]/30 transition">
+                        <button id="profile-toggle" onclick="toggleProfile()" aria-controls="profile-dropdown" aria-expanded="false" aria-haspopup="true" class="flex items-center gap-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#131A2A] px-2.5 py-1.5 shadow-sm hover:border-[#6C63FF]/30 transition">
                             <div class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#6C63FF] to-[#339AF0] text-xs font-bold text-white shadow-sm">
                                 {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
                             </div>
@@ -309,15 +309,22 @@
             document.getElementById('sidebar-overlay').classList.toggle('active');
         }
         function toggleNotif() {
-            document.getElementById('notif-dropdown').classList.toggle('active');
+            const dropdown = document.getElementById('notif-dropdown');
+            const isOpen = dropdown.classList.toggle('active');
+            document.getElementById('notif-toggle').setAttribute('aria-expanded', String(isOpen));
             document.getElementById('profile-dropdown').classList.remove('active');
+            document.getElementById('profile-toggle').setAttribute('aria-expanded', 'false');
         }
         function toggleProfile() {
-            document.getElementById('profile-dropdown').classList.toggle('active');
+            const dropdown = document.getElementById('profile-dropdown');
+            const isOpen = dropdown.classList.toggle('active');
+            document.getElementById('profile-toggle').setAttribute('aria-expanded', String(isOpen));
             document.getElementById('notif-dropdown').classList.remove('active');
+            document.getElementById('notif-toggle').setAttribute('aria-expanded', 'false');
         }
         function openProfileModal() {
             document.getElementById('profile-dropdown').classList.remove('active');
+            document.getElementById('profile-toggle').setAttribute('aria-expanded', 'false');
             document.getElementById('profile-modal').showModal();
         }
         function closeProfileModal() {
@@ -355,10 +362,19 @@
         document.addEventListener('click', function(e) {
             if (!e.target.closest('#notif-toggle') && !e.target.closest('#notif-dropdown')) {
                 document.getElementById('notif-dropdown')?.classList.remove('active');
+                document.getElementById('notif-toggle')?.setAttribute('aria-expanded', 'false');
             }
             if (!e.target.closest('#profile-toggle') && !e.target.closest('#profile-dropdown')) {
                 document.getElementById('profile-dropdown')?.classList.remove('active');
+                document.getElementById('profile-toggle')?.setAttribute('aria-expanded', 'false');
             }
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key !== 'Escape') return;
+            document.getElementById('notif-dropdown')?.classList.remove('active');
+            document.getElementById('profile-dropdown')?.classList.remove('active');
+            document.getElementById('notif-toggle')?.setAttribute('aria-expanded', 'false');
+            document.getElementById('profile-toggle')?.setAttribute('aria-expanded', 'false');
         });
     </script>
 </body>

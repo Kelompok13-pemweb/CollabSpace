@@ -15,11 +15,13 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    // ====================== Tampilan login, register, dan lupa kata sandi ======================
     public function showLogin(): View
     {
         return view('auth.login');
     }
 
+    // ====================== Proses login, register, dan lupa kata sandi ======================
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);

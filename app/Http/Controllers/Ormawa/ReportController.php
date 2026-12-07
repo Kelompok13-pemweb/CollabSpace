@@ -24,17 +24,24 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
+        $period = $request->query('period', 'all');
+        abort_unless(in_array($period, ['all', 'weekly', 'monthly', 'yearly'], true), 404);
         $reports = Report::query()
             ->with(['campaign:id,title', 'uploader:id,name', 'sponsorshipRequest:id,code'])
             ->whereHas('campaign', fn ($query) => $query->where('user_id', $request->user()->id))
             ->when($request->filled('type'), fn ($query) => $query->where('type', $request->string('type')))
+            ->when($period !== 'all', fn ($query) => $query->where('created_at', '>=', match ($period) {
+                'weekly' => now()->subDays(6)->startOfDay(),
+                'monthly' => now()->subDays(29)->startOfDay(),
+                'yearly' => now()->subMonthsNoOverflow(11)->startOfMonth(),
+            }))
             ->latest()
             ->paginate(12)
             ->withQueryString();
 
         $campaigns = Campaign::query()->where('user_id', $request->user()->id)->orderBy('title')->get(['id', 'title']);
 
-        return view('ormawa.reports.index', compact('reports', 'campaigns'));
+        return view('ormawa.reports.index', compact('reports', 'campaigns', 'period'));
     }
 
     public function create(Request $request): View

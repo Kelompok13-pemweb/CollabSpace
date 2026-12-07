@@ -138,12 +138,19 @@ class SponsorRegisteredController extends Controller
 
     public function reports(Request $request): View
     {
+        $period = $request->query('period', 'all');
+        abort_unless(in_array($period, ['all', 'weekly', 'monthly', 'yearly'], true), 404);
         $eligibleRequests = $this->sponsorRequests($request->user())->whereIn('status', ['ongoing', 'completed']);
         $eligibleRequestIds = (clone $eligibleRequests)->select('id');
 
         $reports = Report::query()
             ->with(['campaign:id,title,event_id', 'campaign.event:id,title', 'uploader:id,name', 'sponsorshipRequest:id,code,sponsor_email,status'])
             ->whereIn('sponsorship_request_id', $eligibleRequestIds)
+            ->when($period !== 'all', fn (Builder $query) => $query->where('created_at', '>=', match ($period) {
+                'weekly' => now()->subDays(6)->startOfDay(),
+                'monthly' => now()->subDays(29)->startOfDay(),
+                'yearly' => now()->subMonthsNoOverflow(11)->startOfMonth(),
+            }))
             ->when($request->filled('request_id'), fn (Builder $query) => $query->where('sponsorship_request_id', $request->integer('request_id')))
             ->when($request->filled('event_id'), fn (Builder $query) => $query->whereHas('campaign.event', fn (Builder $event) => $event->whereKey($request->integer('event_id'))))
             ->when($request->filled('type'), fn (Builder $query) => $query->where('type', $request->string('type')->toString()))
@@ -157,7 +164,7 @@ class SponsorRegisteredController extends Controller
         $categories = Report::query()->whereIn('sponsorship_request_id', (clone $eligibleRequests)->select('id'))
             ->select('category')->distinct()->orderBy('category')->pluck('category');
 
-        return view('sponsor.registered.reports.index', compact('reports', 'requests', 'events', 'categories'));
+        return view('sponsor.registered.reports.index', compact('reports', 'requests', 'events', 'categories', 'period'));
     }
 
     public function previewReport(Request $request, Report $report, AuditLogService $audit): StreamedResponse

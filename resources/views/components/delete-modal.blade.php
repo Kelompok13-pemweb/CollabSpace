@@ -19,7 +19,7 @@
     @endif
 </button>
 
-<dialog id="{{ $dialogId }}" class="w-[min(28rem,calc(100%-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-950/50">
+<dialog id="{{ $dialogId }}" class="app-dialog w-[min(28rem,calc(100%-2rem))] rounded-2xl p-0 shadow-2xl backdrop:bg-slate-950/50">
     <div class="space-y-4 p-5">
         <h2 class="text-lg font-semibold text-slate-900">{{ $title }}</h2>
         <p class="text-sm text-slate-600">Tindakan ini tidak dapat dibatalkan.</p>

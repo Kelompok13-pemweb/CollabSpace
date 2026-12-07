@@ -108,6 +108,17 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
     background-size: 1rem;
 }
 .field-input::placeholder { color: var(--text-muted); }
+.field-input:has(+ .field-error), input:has(+ .field-error), select:has(+ .field-error), textarea:has(+ .field-error) {
+    border-color: #f43f5e !important;
+    box-shadow: 0 0 0 1px rgba(244, 63, 94, .16);
+}
+.field-input:has(+ .field-error):focus, input:has(+ .field-error):focus, select:has(+ .field-error):focus, textarea:has(+ .field-error):focus {
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, .16);
+}
+div:has(> .field-error) > .field-input, div:has(> .field-error) > input, div:has(> .field-error) > select, div:has(> .field-error) > textarea {
+    border-color: #f43f5e !important;
+    box-shadow: 0 0 0 1px rgba(244, 63, 94, .16);
+}
 html.dark .field-input {
     background: #1E293B;
     border-color: #334155;
